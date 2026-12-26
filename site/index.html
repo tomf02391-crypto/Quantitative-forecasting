@@ -107,6 +107,27 @@ header{display:flex;align-items:center;gap:14px;padding:20px 22px;margin:18px 0 
   background:linear-gradient(135deg,var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
 .sumbox .tags{margin-top:4px;display:flex;gap:5px;justify-content:center}
 .draw-meta{text-align:center;font-size:11.5px;color:var(--faint);margin-top:8px}
+/* 实时倒计时 */
+.cd-wrap{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:16px;padding:12px 16px;
+  border-radius:14px;background:linear-gradient(135deg,rgba(56,189,248,.09),rgba(167,139,250,.07));
+  border:1px solid rgba(56,189,248,.2);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.cd-label{font-size:11px;color:var(--dim);letter-spacing:.5px;line-height:1.45}
+.cd-label b{display:block;color:var(--tx);font-size:12.5px;letter-spacing:0;font-variant-numeric:tabular-nums}
+.cd-clock{display:flex;align-items:baseline;gap:3px;margin-left:auto;font-variant-numeric:tabular-nums}
+.cd-unit{text-align:center;min-width:42px;padding:6px 6px 5px;border-radius:10px;
+  background:rgba(0,0,0,.24);border:1px solid var(--stroke);box-shadow:inset 0 1px 1px rgba(255,255,255,.07)}
+.cd-unit b{display:block;font-size:24px;font-weight:700;line-height:1.05;letter-spacing:-.5px;
+  background:linear-gradient(135deg,#fff,var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.cd-unit span{display:block;font-size:9.5px;color:var(--faint);margin-top:2px;letter-spacing:1px}
+.cd-sep{font-size:19px;font-weight:700;color:var(--faint);margin-bottom:12px}
+.cd-ring{width:34px;height:34px;flex:none;transform:rotate(-90deg)}
+.cd-ring circle{fill:none;stroke-width:3.5}
+.cd-ring .trk{stroke:rgba(255,255,255,.1)}
+.cd-ring .bar{stroke:url(#cdg);stroke-linecap:round;transition:stroke-dashoffset .9s linear}
+.cd-wrap.urgent{border-color:rgba(251,191,36,.4);background:linear-gradient(135deg,rgba(251,191,36,.12),rgba(251,113,133,.07))}
+.cd-wrap.urgent .cd-unit b{background:linear-gradient(135deg,#fff,var(--amber));-webkit-background-clip:text;background-clip:text;color:transparent}
+.cd-wrap.urgent .cd-ring .bar{stroke:var(--amber)}
+/* 信号卡 */
 /* 信号卡 */
 .sig{display:flex;align-items:center;gap:16px;padding:15px 17px;border-radius:15px;margin-bottom:10px;
   background:linear-gradient(135deg,rgba(56,189,248,.1),rgba(167,139,250,.08));
@@ -203,6 +224,12 @@ nav{display:none}
     <div class="draw-hero">
       <div class="dice"><div class="die" id="d0">·</div><div class="die" id="d1">·</div><div class="die" id="d2">·</div></div>
       <div class="sumbox"><div class="lb">和值 SUM</div><div class="v" id="dSum">—</div><div class="tags" id="dTags"></div></div>
+    </div>
+    <div class="cd-wrap" id="cdWrap">
+      <svg class="cd-ring" viewBox="0 0 34 34"><defs><linearGradient id="cdg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>
+        <circle class="trk" cx="17" cy="17" r="14"/><circle class="bar" id="cdArc" cx="17" cy="17" r="14" stroke-dasharray="87.96" stroke-dashoffset="0"/></svg>
+      <div class="cd-label">距离下一期开奖<b id="cdNext">—</b></div>
+      <div class="cd-clock"><div class="cd-unit"><b id="cdMM">--</b><span>分</span></div><span class="cd-sep">:</span><div class="cd-unit"><b id="cdSS">--</b><span>秒</span></div></div>
     </div>
     <div class="draw-meta" id="dTime"></div>
   </div>
@@ -339,6 +366,8 @@ const cls=x=>x>=0?"g":"r";
 const KEY="yu28_3ed15aeb01829d3a";
 let GAME="pc28_high", GRP="all", LIMIT=100, SHATAB="sha";
 let DB=null, YU=null, HEALTH=null, DIAG=null;
+let CD_TOTAL=195, CD_LEFT=195, CD_LAST=0, CD_EST=false;
+let CD_FETCHING=false, CD_ZERO_AT=0;
 const GROUPS=[["all","全部"],["big_small","大小单双"],["combo","四组合"],["special","特殊"],["other","其他"],["number","号码"]];
 const GN={big_small:"大小",combo:"组合",special:"特殊",other:"其他",number:"号码"};
 const SHATABS=[["sha","杀组"],["sz","双组"],["ds","AI单双"],["dx","AI大小"]];
@@ -360,6 +389,7 @@ function renderHome(){
   const o=overview(DB);
   $("s-period").textContent=last.nbr;$("s-count").innerHTML=fmt(ks.length)+'<small>期</small>';$("s-chi2").textContent=o.chi2;
   $("liveTxt").textContent="实时 · "+last.nbr;
+  $("cdNext").textContent="第 "+(Number(last.nbr)+1)+" 期"+(CD_EST?" · 预估":" · 官方倒计时");
   $("d0").textContent=last.nums[0];$("d1").textContent=last.nums[1];$("d2").textContent=last.nums[2];
   $("dSum").textContent=last.sum;$("dTags").innerHTML=tag(last.sum);
   $("h-combo").innerHTML='<span class="badge b-vio">'+(last.sum>=14?"大":"小")+(last.sum%2?"单":"双")+'</span>';
@@ -425,10 +455,40 @@ function renderHealth(){
 function renderAll(){renderHome();renderPlans();renderLab();renderDraws();renderHealth();renderSha()}
 
 async function yu28(p){const r=await fetch("https://yu28.org/api/"+p+(p.includes("?")?"&":"?")+"key="+KEY);if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
+function paintCountdown(){
+  const s=Math.max(0,Math.ceil(CD_LEFT));
+  $("cdMM").textContent=String(Math.floor(s/60)).padStart(2,"0");
+  $("cdSS").textContent=String(s%60).padStart(2,"0");
+  const ratio=CD_TOTAL>0?Math.min(1,s/CD_TOTAL):0;
+  $("cdArc").setAttribute("stroke-dashoffset",(87.96*(1-ratio)).toFixed(2));
+  $("cdWrap").classList.toggle("urgent",s<=20);
+}
+function countdownLoop(){
+  const now=Date.now();
+  if(CD_LAST){
+    const dt=(now-CD_LAST)/1000;
+    if(dt>0&&dt<30) CD_LEFT-=dt;
+    if(CD_LEFT<=0){
+      CD_LEFT=0;CD_EST=true;paintCountdown();
+      if(!CD_FETCHING&&now-CD_ZERO_AT>8000){CD_ZERO_AT=now;CD_FETCHING=true;tick().finally(()=>CD_FETCHING=false)}
+      // 官方尚未给出新倒计时时，按 195 秒周期继续预估走秒
+      if(CD_LEFT<=0&&now-CD_ZERO_AT>2500){CD_TOTAL=195;CD_LEFT=195;CD_LAST=now;CD_EST=true;paintCountdown()}
+      return
+    }
+  }
+  CD_LAST=now;paintCountdown();
+}
 async function tick(){
   if(!DB)return;
   try{
     const j=await yu28("kj.json?nbr=20");let add=0;
+    const cd=j.countdown||"";
+    const cm=cd.match(/^(\d{1,2}):(\d{2})$/);
+    if(cm){
+      const sec=Number(cm[1])*60+Number(cm[2]);
+      if(sec>0){CD_TOTAL=Math.max(sec,195);CD_LEFT=sec;CD_EST=false;CD_LAST=Date.now();paintCountdown()}
+      else {CD_EST=true;CD_LAST=Date.now()}
+    }
     for(const raw of (j.data||[])){
       const m=String(raw.number||"").match(/^(\d+)\+(\d+)\+(\d+)=(\d+)$/);if(!m)continue;
       try{const rec=parseDraw({nbr:raw.nbr,nums:[+m[1],+m[2],+m[3]],sum:+m[4],time:raw.time,source:"yu28.org"});if(!DB[rec.nbr]){DB[rec.nbr]=rec;add++}}catch(e){}
@@ -447,6 +507,7 @@ async function init(){
   DB={};for(const x of [...(d.draws||[])].reverse()){try{DB[x.nbr]=parseDraw({nbr:x.nbr,nums:x.nums,sum:x.sum,time:x.time,source:"yu28.org"})}catch(e){}}
   HEALTH=h;YU=y;DIAG=diagnose(DB);
   renderAll();await tick();setInterval(tick,180000);
+  setInterval(countdownLoop,250);
 }
 const hp=(location.hash||"").replace("#pg-","").replace("#","");if(hp&&$("pg-"+hp))show(hp);
 init();
