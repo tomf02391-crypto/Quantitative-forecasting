@@ -187,6 +187,20 @@ nav{display:none}
 }
 .toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:99;display:none;
   padding:9px 18px;border-radius:12px;font-size:12.5px;background:rgba(20,28,46,.92);border:1px solid var(--stroke2);backdrop-filter:blur(16px)}
+/* 数据全景 */
+.om-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.om{background:var(--glass);border:1px solid var(--stroke);border-radius:8px;padding:7px 4px;text-align:center}
+.om .k{font-size:10px;color:var(--faint);font-variant-numeric:tabular-nums}
+.om .v{font-size:13px;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums}
+.om.hot .v{color:var(--amber)}.om.cold .v{color:var(--cyan)}
+.pred{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.pred .mini{text-align:center;padding:12px 8px}
+.pred .mini .k{font-size:11px;color:var(--dim)}
+.pred .mini .v{font-size:17px;font-weight:700;color:var(--cyan);margin-top:4px}
+.dragon{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:12.5px}
+.dragon:last-child{border:none}
+.dragon .seq{font-size:11px;color:var(--faint);font-family:ui-monospace,monospace}
+@media(max-width:860px){.om-grid{grid-template-columns:repeat(4,1fr)}.pred{grid-template-columns:repeat(2,1fr)}}
 </style></head><body>
 <div class="wrap">
 <header class="glass">
@@ -207,6 +221,7 @@ nav{display:none}
   <button class="navbtn" data-p="sha"><span class="ic">✕</span>官方杀组</button>
   <button class="navbtn" data-p="draws"><span class="ic">≋</span>开奖流水</button>
   <button class="navbtn" data-p="health"><span class="ic">♥</span>数据体检</button>
+  <button class="navbtn" data-p="suite"><span class="ic">◇</span>数据全景</button>
   <button class="navbtn" data-p="guide"><span class="ic">✦</span>算法手册</button>
   <div class="side-foot">数据源 yu28.org<br>每 2 分钟云端自动更新<br>GitHub Pages 常驻托管</div>
 </aside>
@@ -315,6 +330,43 @@ nav{display:none}
   <div class="card glass"><div class="chead"><h2>引擎状态</h2><span class="en">SERVICE HEALTH</span></div><div id="kv-health"></div></div>
 </section>
 
+<!-- 数据全景 -->
+<section class="page" id="pg-suite">
+  <div class="card glass">
+    <div class="chead"><h2>下期预测总览</h2><span class="en">PC28.HELP · NEXT PREDICTION</span><span class="sp"></span><span class="badge b-cyan" id="hp-at">—</span></div>
+    <p class="sub">来自 /api/preview.json 的四项官方预测，以及近期命中率。</p>
+    <div class="pred" id="hp-pred"></div>
+    <div id="hp-winrate" style="margin-top:12px"></div>
+  </div>
+  <div class="card glass">
+    <div class="chead"><h2>和值遗漏</h2><span class="en">OMISSION · 00–27</span><span class="sp"></span><span class="badge b-dim" id="hp-max">—</span></div>
+    <p class="sub">数字越大表示该和值越久没开。琥珀色为超过 100 期的高遗漏。</p>
+    <div class="om-grid" id="hp-om"></div>
+  </div>
+  <div class="card glass">
+    <div class="chead"><h2>长龙追踪</h2><span class="en">DRAGON TRACKER</span></div>
+    <p class="sub">四组长龙接口（单挑/交替/周期/赔率循环），只显示「进行中」序列。</p>
+    <div id="hp-dragon"></div>
+  </div>
+  <div class="card glass">
+    <div class="chead"><h2>趋势分析回测</h2><span class="en">TREND BACKTEST</span><span class="sp"></span>
+      <div class="seg" id="seg-trend"><button data-t="sha" class="on">杀组</button><button data-t="sz">双组</button><button data-t="ds">单双</button><button data-t="dx">大小</button></div></div>
+    <div class="tw"><table id="tbl-trend"></table></div>
+  </div>
+  <div class="card glass">
+    <div class="chead"><h2>算法大厅</h2><span class="en">ALGORITHM HALL</span><span class="sp"></span><span class="badge b-dim" id="hp-total">—</span></div>
+    <div class="tw"><table id="tbl-hall"></table></div>
+  </div>
+  <div class="card glass">
+    <div class="chead"><h2>今日已开统计</h2><span class="en">TODAY · YK</span></div>
+    <div class="grid3" id="hp-yk"></div>
+  </div>
+  <div class="card glass">
+    <div class="chead"><h2>接口健康</h2><span class="en">API STATUS · 20 ENDPOINTS</span></div>
+    <div id="hp-status"></div>
+  </div>
+</section>
+
 <!-- 手册 -->
 <section class="page" id="pg-guide">
   <div class="card glass"><div class="chead"><h2>QuantCore 算法手册</h2><span class="en">METHODOLOGY</span></div>
@@ -351,6 +403,7 @@ nav{display:none}
 <button data-p="sha"><span class="ic">✕</span>杀组</button>
 <button data-p="draws"><span class="ic">≋</span>开奖</button>
 <button data-p="health"><span class="ic">♥</span>体检</button>
+<button data-p="suite"><span class="ic">◇</span>全景</button>
 <button data-p="guide"><span class="ic">✦</span>手册</button>
 </nav>
 <div class="toast" id="toast"></div>
@@ -364,8 +417,8 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",
 const sign=x=>(x>=0?"+":"")+Number(x).toFixed(2);
 const cls=x=>x>=0?"g":"r";
 const KEY="yu28_3ed15aeb01829d3a";
-let GAME="pc28_high", GRP="all", LIMIT=100, SHATAB="sha";
-let DB=null, YU=null, HEALTH=null, DIAG=null;
+let GAME="pc28_high", GRP="all", LIMIT=100, SHATAB="sha", TREND="sha";
+let DB=null, YU=null, HEALTH=null, DIAG=null, HELP=null;
 let CD_TOTAL=195, CD_LEFT=195, CD_LAST=0, CD_EST=false;
 let CD_FETCHING=false, CD_ZERO_AT=0;
 const GROUPS=[["all","全部"],["big_small","大小单双"],["combo","四组合"],["special","特殊"],["other","其他"],["number","号码"]];
@@ -380,6 +433,7 @@ seg("seg-quick",b=>{GAME=b.dataset.g;syncGame();renderPlans()});
 seg("seg-game",b=>{GAME=b.dataset.g;syncGame();renderPlans()});
 seg("seg-game2",b=>{GAME=b.dataset.g;syncGame();renderLab()});
 seg("seg-limit",b=>{LIMIT=+b.dataset.l;renderDraws()});
+seg("seg-trend",b=>{TREND=b.dataset.t;renderTrend()});
 const tag=(sum)=>'<span class="badge '+(sum>=14?"b-amber":"b-cyan")+'">'+(sum>=14?"大":"小")+'</span><span class="badge '+(sum%2?"b-vio":"b-dim")+'">'+(sum%2?"单":"双")+'</span>';
 const evOf=g=>Object.keys(GAMES[g].odds).map(m=>evalMarket(GAMES[g],m));
 
@@ -452,9 +506,55 @@ function renderHealth(){
   }
   if(DIAG)$("kv-diag").innerHTML=kv({"连续样本":fmt(DIAG.count)+" 期","最早期号":DIAG.first||"—","最晚期号":DIAG.last||"—","断档区段":DIAG.gaps,"缺失期数":DIAG.missing_periods,"和值 0 次数":DIAG.zero_draws+" ("+(DIAG.zero_pct*100).toFixed(2)+"%)"});
 }
-function renderAll(){renderHome();renderPlans();renderLab();renderDraws();renderHealth();renderSha()}
+/* ---------- 数据全景 ---------- */
+function renderSuite(){
+  if(!HELP)return;
+  const p=HELP.preview||{},pn=p.predictionNext||{},wr=p.winRate||{};
+  $("hp-at").textContent=(HELP.at||"").replace("T"," ").slice(5,16)+" UTC";
+  $("hp-pred").innerHTML=[["单双","单双"],["大小","大小"],["双组","双组"],["杀组","杀组"]].map(([k,l])=>'<div class="mini"><div class="k">'+l+'预测</div><div class="v">'+(pn[k]?esc(pn[k].predict):"—")+'</div></div>').join("");
+  $("hp-winrate").innerHTML='<span class="badge b-vio">近期命中率</span> '+Object.entries(wr).map(([k,v])=>'<span class="badge b-dim" style="margin-left:5px">'+esc(k)+' '+esc(v)+'%</span>').join("");
+  const om=(HELP.yl&&HELP.yl.data)||{},keys=Array.from({length:28},(_,i)=>String(i).padStart(2,"0"));
+  const mx=Math.max(...keys.map(k=>Number(om[k]||0)),1),mxk=keys.find(k=>Number(om[k]||0)===mx);
+  $("hp-max").textContent="最高遗漏 "+mxk+" → "+mx+" 期";
+  $("hp-om").innerHTML=keys.map(k=>{const v=Number(om[k]||0);return '<div class="om '+(v>=100?"hot":(v<=2?"cold":""))+'"><div class="k">'+k+'</div><div class="v">'+v+'</div></div>'}).join("");
+  const dg=[];
+  [["xh","循环"],["jt","交替"],["abb","周期"],["pl","赔率循环"]].forEach(([k,l])=>{
+    ((HELP[k]&&HELP[k].data)||[]).filter(x=>x.status==="进行中").forEach(x=>dg.push('<div class="dragon"><span class="badge '+(k==="pl"?"b-amber":"b-cyan")+'">'+l+'</span><b>'+esc(x.content)+'</b><span class="badge b-dim">'+x.count+' 期</span><span class="seq">'+esc(x.sequence)+'</span><span class="sp" style="flex:1"></span><span class="note">延续需 '+esc(x.expected)+'</span></div>'));
+  });
+  $("hp-dragon").innerHTML=dg.length?dg.join(""):'<div class="empty">当前无进行中的长龙</div>';
+  renderTrend();
+  const items=(HELP.dt&&HELP.dt.items)||[];
+  $("hp-total").textContent=(HELP.dt&&HELP.dt.total)||0;
+  $("tbl-hall").innerHTML='<tr><th>#</th><th>算法</th><th>类别</th><th>近20</th><th>近100</th><th>连中</th><th>遗漏</th></tr>'+items.slice(0,20).map(x=>'<tr><td class="note">#'+x.id+'</td><td><b>'+esc(x.name)+'</b></td><td>'+esc(x.author||"—")+'</td><td>'+esc(x.hit20)+'</td><td class="g">'+esc(x.hit100)+'</td><td>'+x.streak+'</td><td>'+x.miss+'</td></tr>').join("");
+  const yk=(HELP.yk&&HELP.yk.data)||{};
+  $("hp-yk").innerHTML=[["大",yk["大"]],["小",yk["小"]],["单",yk["单"]],["双",yk["双"]],["对子",yk["对子"]],["豹子",yk["豹子"]]].map(([k,v])=>'<div class="mini"><div class="k">今日 '+k+'</div><div class="v">'+(v??"—")+'</div></div>').join("");
+  const errs=HELP.errors||{},n=20-Object.keys(errs).length;
+  $("hp-status").innerHTML='<div class="kv"><span>已接入接口</span><b>'+n+' / 20</b></div>'+(Object.keys(errs).length?Object.entries(errs).map(([k,v])=>'<div class="kv"><span>'+esc(k)+'</span><b class="r">'+esc(v)+'</b></div>').join(""):'<div class="kv"><span>状态</span><b class="g">全部正常</b></div>')+'<div class="kv"><span>历史可下载</span><b>'+((HELP.history_status&&HELP.history_status.canDownload)?"是":"否")+'</b></div><div class="kv"><span>数据范围</span><b>'+esc((HELP.history_meta&&HELP.history_meta.meta&&HELP.history_meta.meta.minDate)||"—")+' 起</b></div>';
+}
+function renderTrend(){
+  if(!HELP)return;
+  const rows=((HELP[TREND]&&HELP[TREND].data)||[]).filter(x=>x.hit!==null).slice(0,20);
+  const h=rows.filter(x=>x.hit).length,base=TREND==="sha"?75:(TREND==="sz"?50:50);
+  const th='<tr><th>期号</th><th>预测</th><th>开奖</th><th>实际</th><th>命中</th></tr>';
+  $("tbl-trend").innerHTML='<div class="note" style="margin-bottom:8px">近 '+rows.length+' 期回测命中 <b class="g">'+h+'</b> = '+(rows.length?(h/rows.length*100).toFixed(1):"0")+'%（随机基准 '+base+'%）</div>'+th+rows.map(r=>'<tr><td>'+esc(r.nbr)+'</td><td><b>'+esc(r.predict)+'</b></td><td>'+esc(r.number||"—")+'</td><td>'+esc(r.result||"—")+'</td><td>'+(r.hit?'<span class="badge b-green">✓</span>':'<span class="badge b-red">✗</span>')+'</td></tr>').join("");
+}
+function renderAll(){renderHome();renderPlans();renderLab();renderDraws();renderHealth();renderSha();renderSuite()}
 
 async function yu28(p){const r=await fetch("https://yu28.org/api/"+p+(p.includes("?")?"&":"?")+"key="+KEY);if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
+async function helpGet(p){const r=await fetch("https://pc28.help/api/"+p);if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
+const HELP_PATHS=[["kj","kj.json?nbr=100"],["preview","preview.json"],["yl","yl.json"],["abc_omission","abc_omission.json"],["yk","yk.json"],["sha","sha.json?nbr=30"],["sz","sz.json?nbr=30"],["ds","ds.json?nbr=30"],["dx","dx.json?nbr=30"],["xh","xh.json"],["jt","jt.json"],["abb","abb.json"],["pl","pl.json"],["keno","keno.json?nbr=5"],["bt28","bt28.json?nbr=1"],["ff28","ff28.json?nbr=1"],["dt","dt.json?pageSize=20"],["dt_kill","dt.json?pageSize=10&category=kill_group&sort=rate100_desc"],["history_status","history/status"],["history_meta","history/meta"]];
+async function fetchHelp(){
+  const out={at:new Date().toISOString(),source:"pc28.help",errors:{}};
+  await Promise.all(HELP_PATHS.map(async([k,p])=>{try{out[k]=await helpGet(p)}catch(e){out.errors[k]=e.message}}));
+  return out;
+}
+// pc28.help 官方 countdown 校准（比 yu28 更贴近开奖节奏）
+function syncCountdown(cd){
+  const cm=String(cd||"").match(/^(?:(\d{1,2}):)?(\d{1,2}):(\d{2})$/);
+  if(!cm)return;
+  const sec=(cm[1]?Number(cm[1])*3600:0)+Number(cm[2])*60+Number(cm[3]);
+  if(sec>0&&sec<=1200){CD_TOTAL=195;CD_LEFT=sec;CD_EST=false;CD_LAST=Date.now();paintCountdown()}
+}
 function paintCountdown(){
   const s=Math.max(0,Math.ceil(CD_LEFT));
   $("cdMM").textContent=String(Math.floor(s/60)).padStart(2,"0");
@@ -495,7 +595,9 @@ async function tick(){
     }
     const [sha,sz,ds,dx,dt]=await Promise.all([yu28("sha.json?nbr=100"),yu28("sz.json?nbr=100"),yu28("ds.json?nbr=100"),yu28("dx.json?nbr=100"),yu28("dt.json?category=kill_group&sort=rate100_desc&pageSize=10")]);
     YU={at:new Date().toISOString(),sha:sha.data||[],sz:sz.data||[],ds:ds.data||[],dx:dx.data||[],dt:dt.items||[]};
-    HEALTH={ok:true,version:"2.0.0",count:Object.keys(DB).length,last:Object.keys(DB).sort((a,b)=>Number(a)-Number(b)).pop(),sync:{at:YU.at,added:add,duplicate:20-add,rejected:0,count:Object.keys(DB).length,source:"yu28.org"}};
+    HELP=await fetchHelp();
+    syncCountdown((HELP.kj&&HELP.kj.countdown)||"");
+    HEALTH={ok:true,version:"2.0.0",count:Object.keys(DB).length,last:Object.keys(DB).sort((a,b)=>Number(a)-Number(b)).pop(),sync:{at:YU.at,added:add,duplicate:20-add,rejected:0,count:Object.keys(DB).length,source:"yu28.org + pc28.help"}};
     DIAG=diagnose(DB);
     renderAll();
     if(add)console.log("[实时] +"+add+" 期");
@@ -503,9 +605,9 @@ async function tick(){
 }
 $("btn-sync").onclick=()=>{toast("正在同步…");tick().then(()=>toast("已同步最新数据"))};
 async function init(){
-  const [d,h,y]=await Promise.all([api("./api/draws.json").catch(()=>({draws:[]})),api("./api/health.json").catch(()=>null),api("./api/yu28.json").catch(()=>null)]);
+  const [d,h,y,hp]=await Promise.all([api("./api/draws.json").catch(()=>({draws:[]})),api("./api/health.json").catch(()=>null),api("./api/yu28.json").catch(()=>null),api("./api/pc28help.json").catch(()=>null)]);
   DB={};for(const x of [...(d.draws||[])].reverse()){try{DB[x.nbr]=parseDraw({nbr:x.nbr,nums:x.nums,sum:x.sum,time:x.time,source:"yu28.org"})}catch(e){}}
-  HEALTH=h;YU=y;DIAG=diagnose(DB);
+  HEALTH=h;YU=y;HELP=hp;DIAG=diagnose(DB);
   renderAll();await tick();setInterval(tick,180000);
   setInterval(countdownLoop,250);
 }

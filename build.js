@@ -4,8 +4,8 @@ import path from "node:path";
 import { parseDraw, buildPlan, diagnose, overview, history } from "./engine.js";
 
 const KEY = process.env.YU28_API_KEY;
-if (!KEY) { console.error("YU28_API_KEY 未设置"); process.exit(1); }
 const BASE = "https://yu28.org/api";
+const HELP = "https://pc28.help/api";
 const PAGES = path.join(process.cwd(), process.env.PAGES_DIR || "site");
 const DATA_DIR = path.join(PAGES, "api");
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -16,6 +16,14 @@ async function yu28(p) {
   if (!res.ok) throw new Error(`yu28 ${p} HTTP ${res.status}`);
   const j = await res.json();
   if (j.error) throw new Error(`yu28 ${p} ${j.error.code || ""}`);
+  return j;
+}
+
+async function pc28help(p) {
+  const res = await fetch(`${HELP}/${p}`, { headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" } });
+  if (!res.ok) throw new Error(`pc28.help ${p} HTTP ${res.status}`);
+  const j = await res.json();
+  if (j.message === "error" || (j.error && j.error.code)) throw new Error(`pc28.help ${p} ${j.error?.code || "error"}`);
   return j;
 }
 
@@ -96,6 +104,25 @@ async function main() {
     write("yu28", { at: meta.at, sha: sha.data || [], sz: sz.data || [],
                     ds: ds.data || [], dx: dx.data || [], dt: dt.items || [] });
   } catch (e) { console.warn("yu28 预测抓取失败:", e.message); }
+
+  // ---- pc28.help 免费开放接口全量接入（免密钥、CORS） ----
+  const HELP_PATHS = [
+    ["kj", "kj.json?nbr=100"], ["preview", "preview.json"],
+    ["yl", "yl.json"], ["abc_omission", "abc_omission.json"], ["yk", "yk.json"],
+    ["sha", "sha.json?nbr=30"], ["sz", "sz.json?nbr=30"],
+    ["ds", "ds.json?nbr=30"], ["dx", "dx.json?nbr=30"],
+    ["xh", "xh.json"], ["jt", "jt.json"], ["abb", "abb.json"], ["pl", "pl.json"],
+    ["keno", "keno.json?nbr=5"], ["bt28", "bt28.json?nbr=1"], ["ff28", "ff28.json?nbr=1"],
+    ["dt", "dt.json?pageSize=20"], ["dt_kill", "dt.json?pageSize=10&category=kill_group&sort=rate100_desc"],
+    ["history_status", "history/status"], ["history_meta", "history/meta"],
+  ];
+  const help = { at: meta.at, source: "pc28.help", errors: {} };
+  await Promise.all(HELP_PATHS.map(async ([k, p]) => {
+    try { help[k] = await pc28help(p); }
+    catch (e) { help.errors[k] = e.message; }
+  }));
+  write("pc28help", help);
+  console.log(`pc28.help: ${HELP_PATHS.length - Object.keys(help.errors).length}/${HELP_PATHS.length} ok`);
   console.log(`OK added=${added} dup=${dup} count=${keys.length} last=${meta.last} (prev=${prevMax})`);
 }
 main().catch((e) => { console.error(e); process.exit(1); });
