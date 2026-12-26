@@ -1,14 +1,15 @@
-// notify.js — 星枢双轨算法（AstraDual）实时推送
-// 每 2 分钟由 GitHub Actions 在 build.js 之后调用；期号变化才推，避免刷屏。
-// chat_id 自动发现：优先 TG_CHAT_ID，否则从 getUpdates 里认第一个与 bot 对话的 chat。
+// notify.js — 星枢双轨算法（AstraDual）· 官方预测播报
+// 播报以 pc28.help /api/preview.json 的 predictionNext 四项官方预测为准：
+//   官方预测期号/内容一更新，就播报一次（每期开奖后官方给出下一期预测）。
+// 每 2 分钟由 GitHub Actions 在 build.js 之后调用；chat_id 自动发现。
 import fs from "node:fs";
 import path from "node:path";
-import { fetchForecast, forecastText, ALGO_NAME, ALGO_EN, REPORT_TITLE } from "./forecast.js";
+import { fetchForecast, ALGO_NAME, ALGO_EN, REPORT_TITLE } from "./forecast.js";
 
 const TOKEN = process.env.TG_BOT_TOKEN || "";
-const KEY = process.env.YU28_API_KEY || "";
 const SITE = path.join(process.cwd(), "site");
 const STATE = path.join(SITE, ".notify_state.json");
+const HELP = "https://pc28.help/api";
 
 if (!TOKEN) { console.log("TG_BOT_TOKEN 未配置，跳过推送"); process.exit(0); }
 
@@ -19,6 +20,11 @@ async function tg(method, body) {
   const j = await r.json();
   if (!j.ok) throw new Error(`TG ${method}: ${j.description || j.error_code}`);
   return j.result;
+}
+async function help(p) {
+  const r = await fetch(`${HELP}/${p}`);
+  if (!r.ok) throw new Error(`pc28.help ${p} HTTP ${r.status}`);
+  return r.json();
 }
 function load() { try { return JSON.parse(fs.readFileSync(STATE, "utf8")); } catch { return {}; } }
 function save(s) { fs.writeFileSync(STATE, JSON.stringify(s)); }
@@ -48,31 +54,41 @@ function planSummary() {
 async function main() {
   const st = load();
   const chat = st.chat_id || await resolveChat();
-  if (!chat) {
-    console.log("尚未发现对话 chat_id：请给 @XingshusfBot 发送 /start，下轮自动认到并开推");
-    return;
-  }
+  if (!chat) { console.log("尚未发现对话 chat_id：请给 @XingshusfBot 发送 /start"); return; }
   if (st.chat_id !== chat) { st.chat_id = chat; save(st); }
 
-  // 期号去重：用官方 kj 最新期号
-  const r = await fetch("https://pc28.help/api/kj.json?nbr=1");
-  const kj = await r.json();
-  const nbr = String((kj.data && kj.data[0] && kj.data[0].nbr) || "");
-  if (!nbr) { console.log("无开奖数据"); return; }
-  if (st.last === nbr) { console.log("期号未变化 " + nbr + "，跳过"); return; }
+  // 官方预测（播报主口径）
+  const pv = await help("preview.json");
+  const pn = pv.predictionNext || {};
+  const order = ["单双", "大小", "双组", "杀组"];
+  const predNbr = String((pn["单双"] && pn["单双"].nbr) || (pn["杀组"] && pn["杀组"].nbr) || "");
+  const predKey = predNbr + "|" + order.map(k => (pn[k] && pn[k].predict) || "").join("|");
+  if (!predNbr) { console.log("官方尚无下期预测，跳过"); return; }
+  if (st.pred_key === predKey) { console.log("官方预测未更新 " + predNbr + "，跳过"); return; }
 
   const f = await fetchForecast(10);
+  const wr = pv.winRate || {};
+  const winLine = Object.keys(wr).length ? "近期命中率 " + Object.entries(wr).map(([k, v]) => k + " " + v + "%").join(" · ") : "";
+  const predLines = [
+    `单双 <b>${escHtml((pn["单双"] && pn["单双"].predict) || "—")}</b> · 大小 <b>${escHtml((pn["大小"] && pn["大小"].predict) || "—")}</b>`,
+    `双组 <b>${escHtml((pn["双组"] && pn["双组"].predict) || "—")}</b> · 杀组 <b>${escHtml((pn["杀组"] && pn["杀组"].predict) || "—")}</b>`,
+  ];
+
   const text =
-    `<b>${REPORT_TITLE}</b> · <i>${ALGO_NAME} ${ALGO_EN}</i>\n` +
-    `最近${f.lines.length}条记录：\n` +
-    `<pre>${escHtml(f.lines.join("\n"))}</pre>\n` +
-    `<b>${escHtml(f.nextLine)}</b>  ← 待开\n` +
+    `🎯 <b>官方预测播报 · 第 ${predNbr} 期</b>\n` +
+    `<i>${ALGO_NAME} ${ALGO_EN} · 数据源 pc28.help /api/preview</i>\n` +
+    `\n📡 <b>官方下期预测</b>\n${predLines.join("\n")}` +
+    (winLine ? `\n${escHtml(winLine)}` : "") +
+    `\n\n📜 <b>${REPORT_TITLE}</b>（最近${f.lines.length}条）\n<pre>${escHtml(f.lines.join("\n"))}</pre>` +
+    (f.nextLine ? `<b>${escHtml(f.nextLine)}</b>  ← 待开\n` : "") +
     `\n📊 双轨统计：🀄组 ${f.pairs} · 🀄杀 ${f.kills} · ❌ ${f.misses}\n` +
     `📌 <b>QuantCore 下注信号（高倍盘）</b>\n<pre>${escHtml(planSummary())}</pre>\n` +
     `🌐 <a href="https://pc28yc.cc.cd/">打开工作台</a>`;
 
   await tg("sendMessage", { chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true });
-  st.last = nbr; st.at = new Date().toISOString(); save(st);
-  console.log("已推送 " + nbr + " → chat " + chat);
+  st.pred_key = predKey; st.pred_nbr = predNbr;
+  st.last = String(pv.drawNbr || ""); st.at = new Date().toISOString();
+  save(st);
+  console.log("已播报官方预测 " + predNbr + " → chat " + chat);
 }
 main().catch((e) => { console.error(e.message); process.exit(1); });
