@@ -1,0 +1,487 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Quantum Workbench · PC28 量子决策台</title>
+<style>
+:root{--bg:#070b14;--card:rgba(255,255,255,.045);--line:rgba(255,255,255,.09);--tx:#e8ecf6;--dim:#8b94ab;
+--up:#22c55e;--dn:#ef4444;--gold:#ffd166;--vio:#8b5cf6;--cy:#22d3ee;--grad:linear-gradient(135deg,#8b5cf6,#22d3ee)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:radial-gradient(1200px 700px at 80% -10%,rgba(139,92,246,.16),transparent 60%),radial-gradient(900px 600px at -10% 110%,rgba(34,211,238,.12),transparent 55%),var(--bg);color:var(--tx);font:14px/1.5 system-ui,-apple-system,"PingFang SC","Noto Sans SC",sans-serif;min-height:100vh;padding-bottom:76px}
+.wrap{max-width:1080px;margin:0 auto;padding:14px 14px 0}
+header{display:flex;align-items:center;gap:10px;padding:16px 4px 10px;flex-wrap:wrap}
+.logo{width:42px;height:42px;border-radius:13px;background:var(--grad);display:grid;place-items:center;font-weight:800;font-size:17px;color:#fff;box-shadow:0 6px 22px rgba(139,92,246,.45)}
+h1{font-size:19px;letter-spacing:.5px}
+.sub{font-size:11px;color:var(--dim)}
+.pill{font-size:10.5px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--dim)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--up);display:inline-block;margin-right:5px;animation:pul 1.6s infinite}
+@keyframes pul{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.5)}55%{box-shadow:0 0 0 7px rgba(34,197,94,0)}}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:50;display:flex;justify-content:center;gap:2px;padding:8px 6px calc(8px + env(safe-area-inset-bottom));background:rgba(10,14,23,.82);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+nav button{flex:1;max-width:120px;background:none;border:none;color:var(--dim);font-size:10.5px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:12px;cursor:pointer;font-family:inherit}
+nav button .ic{font-size:17px;line-height:1}
+nav button.on{color:#fff;background:rgba(139,92,246,.18)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;backdrop-filter:blur(8px)}
+.card h2{font-size:14px;margin-bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 .tag{font-size:10px;color:var(--dim);font-weight:400}
+.row{display:grid;gap:10px}
+.r3{grid-template-columns:repeat(3,1fr)}.r2{grid-template-columns:repeat(2,1fr)}
+@media(min-width:760px){.r3{grid-template-columns:repeat(3,1fr)}.r2{grid-template-columns:repeat(4,1fr)}}
+.mini{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:13px;padding:10px 12px}
+.mini .k{font-size:10.5px;color:var(--dim)}
+.mini .v{font-size:17px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{border:none;background:none;color:var(--dim);padding:6px 14px;border-radius:9px;font-size:12.5px;cursor:pointer;font-family:inherit}
+.seg button.on{background:var(--grad);color:#fff;font-weight:600}
+.sw{position:relative;display:inline-flex;align-items:center;cursor:pointer;gap:8px}
+.sw input{display:none}
+.sw i{width:42px;height:24px;border-radius:99px;background:rgba(255,255,255,.12);position:relative;transition:.25s;flex:none}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.25s}
+.sw input:checked+i{background:linear-gradient(135deg,#22c55e,#16a34a)}
+.sw input:checked+i::after{left:21px}
+.sw .lbl{font-size:12.5px;color:var(--dim)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:11px;padding:5px 11px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--dim);cursor:pointer;font-family:inherit}
+.chip.on{background:rgba(139,92,246,.22);border-color:rgba(139,92,246,.6);color:#d6c9ff}
+.dice{display:flex;gap:10px;justify-content:center;margin:8px 0}
+.die{width:58px;height:58px;border-radius:16px;background:radial-gradient(circle at 30% 25%,#4b5a7a,#1a2233 70%);border:1px solid rgba(255,255,255,.15);display:grid;place-items:center;font-size:26px;font-weight:800;color:#fff;box-shadow:inset 0 2px 8px rgba(255,255,255,.12),0 8px 20px rgba(0,0,0,.45)}
+.sumv{font-size:34px;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.badge{font-size:11px;font-weight:700;padding:4px 11px;border-radius:99px;letter-spacing:1px;white-space:nowrap}
+.b-live{background:rgba(34,197,94,.16);color:#4ade80;border:1px solid rgba(34,197,94,.4)}
+.b-off{background:rgba(239,68,68,.14);color:#f87171;border:1px solid rgba(239,68,68,.35)}
+.b-gold{background:rgba(255,209,102,.14);color:var(--gold);border:1px solid rgba(255,209,102,.4)}
+.b-cy{background:rgba(34,211,238,.13);color:var(--cy);border:1px solid rgba(34,211,238,.35)}
+.b-vio{background:rgba(139,92,246,.16);color:#c4b5fd;border:1px solid rgba(139,92,246,.4)}
+.b-dim{background:rgba(255,255,255,.05);color:var(--dim);border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+th{color:var(--dim);font-weight:600;text-align:right;padding:7px 6px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:11px}
+td{padding:7px 6px;text-align:right;border-bottom:1px solid rgba(255,255,255,.05);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+tr:last-child td{border-bottom:none}
+.pos{color:#4ade80}.neg{color:#f87171}
+.spark{width:100%;height:90px}
+.bar{height:8px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--grad);border-radius:99px}
+.page{display:none}.page.on{display:block;animation:fade .25s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.btn{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--tx);padding:9px 18px;border-radius:12px;font-size:13px;cursor:pointer;font-family:inherit;font-weight:600}
+.btn.go{background:var(--grad);border:none;color:#fff}
+.btn:active{transform:scale(.97)}
+.note{font-size:11.5px;color:var(--dim);line-height:1.7}
+.kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed rgba(255,255,255,.07);font-size:12.5px}
+.kv:last-child{border:none}
+.kv b{font-variant-numeric:tabular-nums}
+.algo{border-left:3px solid var(--vio)}
+.algo .nm{font-size:13.5px;font-weight:700}
+.algo .en{font-size:10.5px;color:var(--cy);letter-spacing:.5px}
+.formula{background:#0b1120;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font:12px ui-monospace,Menlo,monospace;color:#a5b4fc;margin:8px 0;overflow-x:auto;white-space:pre}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:rgba(20,26,40,.95);border:1px solid var(--line);padding:10px 20px;border-radius:12px;font-size:13px;z-index:99;display:none}
+.pickcard{background:linear-gradient(135deg,rgba(139,92,246,.14),rgba(34,211,238,.08));border:1px solid rgba(139,92,246,.35)}
+.empty{padding:18px;text-align:center;color:var(--dim);font-size:12.5px}
+.drawrow{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.05);font-variant-numeric:tabular-nums}
+.drawrow:last-child{border:none}
+.drawrow .d3{display:flex;gap:4px}
+.drawrow .d3 b{width:24px;height:24px;border-radius:8px;background:rgba(255,255,255,.08);display:grid;place-items:center;font-size:12.5px}
+.drawrow .no{color:var(--dim);font-size:11.5px;flex:1}
+.hist{max-height:520px;overflow:auto}
+</style></head><body>
+<div class="wrap">
+<header>
+<div class="logo">Q</div>
+<div><h1>PC28 量子决策台</h1><div class="sub">Quantum Workbench · QuantCore v1.0</div></div>
+<div style="flex:1"></div>
+<span class="pill"><span class="dot" id="pulse"></span><span id="syncTxt">同步中…</span></span>
+</header>
+
+<!-- ============ 驾驶舱 ============ -->
+<section class="page on" id="pg-cockpit">
+<div class="row r3" style="margin-bottom:12px">
+<div class="mini"><div class="k">样本库容量</div><div class="v" id="m-count">—</div></div>
+<div class="mini"><div class="k">最新期号</div><div class="v" id="m-period">—</div></div>
+<div class="mini"><div class="k">分布卡方 χ²</div><div class="v" id="m-chi2">—</div></div>
+</div>
+<div class="card"><h2>开奖雷达 <span class="tag">Live Draw Radar</span><span id="liveCombo"></span></h2>
+<div class="dice"><div class="die" id="d0">·</div><div class="die" id="d1">·</div><div class="die" id="d2">·</div></div>
+<div style="text-align:center"><div class="sumv" id="dSum">—</div><div style="margin-top:6px" id="dBadges"></div><div class="note" id="dTime"></div></div>
+</div>
+<div class="card"><h2>和值脉搏 <span class="tag">Sum Pulse · 近 60 期</span></h2>
+<svg class="spark" id="spark" viewBox="0 0 600 90" preserveAspectRatio="none"></svg>
+<div class="row r2" style="margin-top:6px"><div class="mini"><div class="k">近 60 期 大:小</div><div class="v" id="p-bs">—</div></div><div class="mini"><div class="k">近 60 期 单:双</div><div class="v" id="p-oe">—</div></div></div>
+</div>
+<div class="row r2">
+<div class="card"><h2>标准盘 <span class="tag">Standard PC28</span><label class="sw" style="margin-left:auto"><input type="checkbox" id="sw-pc28" checked><i></i></label></h2>
+<div id="box-pc28"></div></div>
+<div class="card"><h2>高倍盘 <span class="tag">High-Payout PC28</span><label class="sw" style="margin-left:auto"><input type="checkbox" id="sw-pc28_high" checked><i></i></label></h2>
+<div id="box-pc28_high"></div></div>
+</div>
+<div class="card"><h2>运行控制 <span class="tag">Runtime Controls</span></h2>
+<div style="display:flex;flex-wrap:wrap;gap:16px;align-items:center">
+<label class="sw"><input type="checkbox" id="sw-auto" checked><i></i><span class="lbl">自动刷新 · 30s</span></label>
+<label class="sw"><input type="checkbox" id="sw-anim" checked><i></i><span class="lbl">实时脉冲动画</span></label>
+<button class="btn go" id="btn-refresh">立即抓取数据</button>
+<button class="btn" id="btn-reset">重置本地开关</button>
+</div>
+<div class="note" style="margin-top:10px">开关只影响工作台展示与提醒，不改变云端 QuantCore 的计算与抓取（抓取固定每 2 分钟一轮）。</div>
+</div>
+</section>
+
+<!-- ============ 信号台 ============ -->
+<section class="page" id="pg-signal">
+<div class="card"><h2>下注信号台 <span class="tag">Signal Desk</span>
+<div class="seg" style="margin-left:auto" id="seg-game">
+<button data-g="pc28_high" class="on">高倍盘</button><button data-g="pc28">标准盘</button>
+</div></h2>
+<div class="note" style="margin-bottom:10px">信号由三重闸门（Triple Gate）筛出：EV ≥ +2%、样本外 2000 注 ROI &gt; 0、凯利四分之一注额 &gt; 0。三条全过才亮「合格」。</div>
+<div id="picks"></div>
+</div>
+<div class="card"><h2>市场全景表 <span class="tag">Market Matrix · Top 12</span></h2>
+<div style="overflow-x:auto"><table id="tbl-top"></table></div>
+</div>
+</section>
+
+<!-- ============ 赔率实验室 ============ -->
+<section class="page" id="pg-lab">
+<div class="card"><h2>赔率实验室 <span class="tag">Odds Lab · EV Oracle</span>
+<div class="seg" style="margin-left:auto" id="seg-game2">
+<button data-g="pc28_high" class="on">高倍盘</button><button data-g="pc28">标准盘</button>
+</div></h2>
+<div style="display:flex;flex-wrap:wrap;gap:14px;margin-bottom:12px">
+<label class="sw"><input type="checkbox" id="f-pos" checked><i></i><span class="lbl">只看正 EV</span></label>
+<label class="sw"><input type="checkbox" id="f-ver" checked><i></i><span class="lbl">只看已验证口径</span></label>
+</div>
+<div class="chips" id="grp-chips" style="margin-bottom:10px"></div>
+<div style="overflow-x:auto"><table id="tbl-ev"></table></div>
+<div class="note" style="margin-top:10px">EV Oracle 按 999 条件归一口径枚举全部有效骰面（排除 000），理论胜率 = 命中组合 ÷ 999；号码 0 号市场单独按 1000 全口径计算。</div>
+</div>
+</section>
+
+<!-- ============ 开奖流 ============ -->
+<section class="page" id="pg-draws">
+<div class="card"><h2>和值星图 <span class="tag">Sum Constellation · 0–27</span></h2>
+<svg id="hist" viewBox="0 0 600 120" preserveAspectRatio="none" style="width:100%;height:130px"></svg>
+<div class="note">灰色虚线为理论期望（n ÷ 1000 × 组合数）。柱高超出期望线越多，该和值近期越热。</div>
+</div>
+<div class="card"><h2>开奖流水 <span class="tag">Draw Stream</span>
+<div class="seg" style="margin-left:auto" id="seg-limit">
+<button data-l="50">50 期</button><button data-l="100" class="on">100 期</button><button data-l="300">300 期</button>
+</div></h2>
+<div class="hist" id="draws"></div>
+</div>
+</section>
+
+<!-- ============ 体检中心 ============ -->
+<section class="page" id="pg-health">
+<div class="row r2">
+<div class="card"><h2>同步引擎 <span class="tag">Draw Pipeline</span></h2><div id="kv-sync"></div>
+<button class="btn go" id="btn-refresh2" style="margin-top:10px">手动触发抓取</button></div>
+<div class="card"><h2>数据体检 <span class="tag">Data Diagnostics</span></h2><div id="kv-diag"></div></div>
+</div>
+<div class="card"><h2>来源分布 <span class="tag">Source Mix</span></h2><div id="kv-src"></div></div>
+<div class="card"><h2>服务状态 <span class="tag">Service Health</span></h2><div id="kv-health"></div></div>
+</section>
+
+<section class="page" id="pg-sha">
+<div class="card"><h2>官方杀组雷达 <span class="tag">yu28.org OpenAPI</span><span class="badge b-vio" id="sha-at">—</span></h2>
+<div class="note" style="margin-bottom:10px">全部预测来自哥哥的 yu28 官方接口，每 5 分钟由 GitHub Actions 自动抓取。待开行显示「预测」，已开行显示命中状态。</div>
+<div class="chips" id="sha-chips" style="margin-bottom:10px"></div>
+<div id="sha-body"></div></div>
+<div class="card"><h2>杀组算法大厅 <span class="tag">Top 10 · 近100期胜率</span></h2>
+<div style="overflow-x:auto"><table id="tbl-dt"></table></div></div>
+<div class="card"><h2>本地民间算法对比 <span class="tag">3000 期真实滚动回测</span></h2>
+<div class="row r2"><div class="mini"><div class="k">杀组融合（公益第三份）</div><div class="v neg">73.03%</div><div class="note">基准 75% · z=-2.49</div></div>
+<div class="mini"><div class="k">5y 投票推荐①</div><div class="v neg">23.80%</div><div class="note">基准 25% · z=-1.52</div></div></div>
+<div class="note" style="margin-top:8px">两份本地脚本已用 110,484 期真实历史逐期重放，均无显著正偏离；官方接口来自 8222 个算法的大厅排序，需按幸存者偏差打折。</div></div>
+</section>
+<!-- ============ 算法手册 ============ -->
+<section class="page" id="pg-doc">
+<div class="card"><h2>QuantCore 算法手册 <span class="tag">Methodology</span></h2>
+<div class="note">本工作台的每个数字都出自下面七套组件，全部跑在 Cloudflare 边缘节点，口径与本地 walk-forward 研究一致。</div>
+</div>
+<div class="card algo"><div class="en">01 · ENUMERATION ENGINE</div><div class="nm">QuantCore 999 归一枚举引擎</div>
+<p class="note" style="margin-top:6px">把三骰全部 1000 种组合展开，剔除 000（无效局），得到 999 条件样本空间；每个市场的理论胜率、期望值、公平赔率都在这个空间上解析算出，不靠抽样。号码市场的 0 号是唯一例外——它在 999 口径下全输，因此单独退回 1000 全口径（full_1000）计算。</p>
+<div class="formula">空间 S = { (a,b,c) | a,b,c ∈ 0..9 } − { (0,0,0) }   |S| = 999
+p_win(m) = |{t∈S : t 命中 m}| / 999</div></div>
+<div class="card algo"><div class="en">02 · EXPECTED VALUE</div><div class="nm">EV Oracle 期望先知</div>
+<p class="note" style="margin-top:6px">结算规则：中 = 赔率 − 1，返本 = 0，输 = −1。对 999 组合求和取均值得到单注期望。同时给出扣除返本后的条件胜率与公平赔率，用于识别庄家水位。</p>
+<div class="formula">EV = Σ [ p_win·(odds−1) + p_refund·0 + p_lose·(−1) ] / 999
+fair_odds = 1 + p_lose / p_win</div></div>
+<div class="card algo"><div class="en">03 · POSITION SIZING</div><div class="nm">Kelly Quarter 四分之一凯利</div>
+<p class="note" style="margin-top:6px">用条件胜率算全额凯利，再砍到四分之一作为实际仓位上限，叠加两条硬顶：单注 ≤ 本金 2%，单注 ≤ 300。宁少勿爆。</p>
+<div class="formula">b = odds − 1
+kelly = max(0, (b·p_win − p_lose) / b)
+stake = min(bankroll × kelly/4, bankroll × 2%, 300)</div></div>
+<div class="card algo"><div class="en">04 · OUT-OF-SAMPLE GATE</div><div class="nm">Walk-Forward Gate 走步闸门</div>
+<p class="note" style="margin-top:6px">最近 3000 期里，前 1000 期只做训练锚点不结算，其后约 2000 期逐期按真实开奖结算该市场，得到样本外 ROI。只有"纸上 EV 为正"且"实盘走步也为正"的市场才有资格进入信号台。</p>
+<div class="formula">for i in 1000..2999:  net += settle(market, draw[i])
+oos_roi = net / 2000 × 100%</div></div>
+<div class="card algo"><div class="en">05 · SIGNAL FILTER</div><div class="nm">Triple Gate 三重闸门</div>
+<p class="note" style="margin-top:6px">信号台只收录同时满足三条的市场：① EV ≥ +2%；② 样本外 ≥ 300 注且 ROI &gt; 0；③ 凯利四分之一注额 &gt; 0。按 EV 降序最多取 3 个，超出容量的仓位自动截断。</p>
+<div class="formula">qualified ⇔ EV ≥ 0.02 ∧ oos_bets ≥ 300 ∧ oos_roi &gt; 0 ∧ stake &gt; 0</div></div>
+<div class="card algo"><div class="en">06 · SETTLEMENT</div><div class="nm">Settle Engine 返本结算引擎</div>
+<p class="note" style="margin-top:6px">模拟两套真实返本条款：标准盘在和值 13/14 时无论输赢一律返本；高倍盘在 13/14、对子、三连顺时返本。龙虎在和局时返本。结算差异直接改变 EV，因此每个盘口独立计算。</p>
+<div class="formula">trigger(标准) = Σ∈{13,14}     trigger(高倍) = Σ∈{13,14} ∨ 对子 ∨ 顺子
+trigger 命中 → win 返 0 · lose 记 −1</div></div>
+<div class="card algo"><div class="en">07 · DATA PIPELINE</div><div class="nm">Draw Pipeline 开奖数据管道</div>
+<p class="note" style="margin-top:6px">每 2 分钟从上游抓 500 期增量，逐条校验期号格式、三骰范围、和值与大小单双一致性，冲突记录保留旧值并计数。全量存 Cloudflare KV，目前沉淀 3000+ 期连续样本。</p>
+<div class="formula">cron */2 * * *  →  GET upstream?limit=500  →  validate  →  upsert KV["draws"]</div></div>
+<div class="card"><div class="b-dim badge" style="display:inline-block">RISK DISCLOSURE</div>
+<p class="note" style="margin-top:8px">QuantCore 是统计研究工具：正 EV 来自理论枚举与历史走步，不代表未来必然为正；模型存在方差与上游数据风险。工作台所有仓位建议默认关闭展示提醒，请自行控制风险。</p></div>
+</section>
+</div>
+
+<nav id="tabs">
+<button class="on" data-p="pg-cockpit"><span class="ic">◈</span>驾驶舱</button>
+<button data-p="pg-signal"><span class="ic">⚡</span>信号台</button>
+<button data-p="pg-lab"><span class="ic">⚗</span>实验室</button>
+<button data-p="pg-draws"><span class="ic">≋</span>开奖流</button>
+<button data-p="pg-health"><span class="ic">♥</span>体检</button>
+<button data-p="pg-sha"><span class="ic">✕</span>杀组</button>
+<button data-p="pg-doc"><span class="ic">✦</span>手册</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const api=p=>fetch(p).then(r=>r.json());
+const fmt=x=>Number(x).toLocaleString("en-US");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sign=x=>(x>=0?"+":"")+Number(x).toFixed(2);
+const cls=x=>x>=0?"pos":"neg";
+let OVER=null, EV={pc28_high:null,pc28:null}, GAME="pc28_high", LIMIT=100, DRAWS=null, GRP="all";
+const GROUPS=[["all","全部"],["big_small","大小单双"],["combo","组合盘"],["special","特牌"],["other","其他"],["number","号码"]];
+let store;
+try{store=JSON.parse(localStorage.getItem("qb_sw")||"{}")}catch(e){store={}}
+const saveSw=()=>{try{localStorage.setItem("qb_sw",JSON.stringify(store))}catch(e){}};
+function toast(t){const el=$("toast");el.textContent=t;el.style.display="block";clearTimeout(el._t);el._t=setTimeout(()=>el.style.display="none",2600)}
+function setSw(id,key,def){const el=$(id);el.checked=store[key]===undefined?def:store[key];el.addEventListener("change",()=>{store[key]=el.checked;saveSw();if(key==="anim")$("pulse").style.animation=el.checked?"pul 1.6s infinite":"none";if(key==="auto")tick()})}
+
+/* ---------- tabs + hash router ---------- */
+function showPage(pid){
+document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x.dataset.p===pid));
+document.querySelectorAll(".page").forEach(x=>x.classList.toggle("on",x.id===pid));
+history.replaceState(null,"","#"+pid);window.scrollTo({top:0});
+}
+document.querySelectorAll("#tabs button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.p)));
+const hashPage=(location.hash||"").replace("#","");
+if(hashPage&&$(hashPage))showPage(hashPage);
+function segBind(id,fn){const el=$(id);el.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{el.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");fn(b)}))}
+
+/* ---------- cockpit ---------- */
+function diceBadges(sum){const bs=sum>=14?"大":"小",oe=sum%2?"单":"双";
+return '<span class="badge b-gold">'+bs+'</span> <span class="badge b-cy">'+oe+'</span> <span class="badge b-dim">'+(sum===0?"豹子":(sum===13||sum===14?"中位":""))+'</span>'}
+function renderCockpit(o){
+$("m-count").textContent=fmt(o.count)+" 期";
+$("m-period").textContent=o.period||"—";
+$("m-chi2").textContent=o.chi2;
+const last=(DRAWS&&DRAWS.length)?DRAWS[DRAWS.length-1]:null;
+if(last){
+$("d0").textContent=last.nums[0];$("d1").textContent=last.nums[1];$("d2").textContent=last.nums[2];
+$("dSum").textContent=last.sum;
+$("dBadges").innerHTML=diceBadges(last.sum);
+$("dTime").textContent=last.time?("开奖时间 · "+esc(last.time)):"";
+$("liveCombo").innerHTML='<span class="badge b-vio">'+(last.sum>=14?"大":"小")+(last.sum%2?"单":"双")+'</span>';
+}else{$("d0").textContent="·";$("d1").textContent="·";$("d2").textContent="·";$("dSum").textContent="—";$("dBadges").innerHTML="";}
+const rows=(DRAWS||[]).slice(-60),s=[0,27],W=600,H=90,step=W/Math.max(rows.length-1,1);
+const pts=rows.map((d,i)=>(i*step).toFixed(1)+","+(H-6-(d.sum/27)*(H-16)).toFixed(1)).join(" ");
+$("spark").innerHTML='<polyline points="'+pts+'" fill="none" stroke="url(#gg)" stroke-width="2.2" stroke-linejoin="round"/>'+(rows.length?'<circle cx="'+((rows.length-1)*step)+'" cy="'+(H-6-(rows[rows.length-1].sum/27)*(H-16))+'" r="4" fill="#22d3ee"/>':"")+'<defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs>';
+const big=rows.filter(d=>d.sum>=14).length,odd=rows.filter(d=>d.sum%2).length;
+$("p-bs").textContent=big+" : "+(rows.length-big);
+$("p-oe").textContent=odd+" : "+(rows.length-odd);
+renderGameBox("pc28");renderGameBox("pc28_high");
+}
+function renderGameBox(g){
+if(!OVER)return;const p=OVER.plans&&OVER.plans[g];const el=$("box-"+g);
+if(!p){el.innerHTML='<div class="empty">暂无数据</div>';return}
+const sw=$("sw-"+g);const on=sw.checked;
+let picksHtml;
+if(!p.picks.length)picksHtml='<div class="empty">当前空仓 · 三重闸门无信号通过</div>';
+else picksHtml=p.picks.map(x=>'<div class="mini" style="margin-bottom:8px;background:rgba(139,92,246,.10)"><div style="display:flex;justify-content:space-between;align-items:center"><b>'+esc(x.label)+' <span class="b-dim badge">'+esc(x.market)+'</span></b><span class="badge '+(x.oos_roi_pct>0?"b-live":"b-off")+'">OOS '+sign(x.oos_roi_pct)+'%</span></div><div class="note" style="margin-top:4px">赔率 ×'+x.odds.toFixed(2)+' · EV '+sign(x.ev_per_unit*100)+'% · 凯利 '+x.kelly_used_pct.toFixed(2)+'%</div><div style="margin-top:6px" class="bar"><i style="width:'+Math.min(x.stake/3,100).toFixed(0)+'%"></i></div><div class="note" style="margin-top:4px">建议注 <b>'+x.stake.toFixed(2)+'</b> / 上限 300</div></div>').join("");
+el.innerHTML='<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><span class="badge '+(p.action==="下注"&&on?"b-live":"b-off")+'">'+(p.action==="下注"?(on?"● 信号生效":"⏸ 已停用"):"○ 空仓")+'</span><span class="note">'+p.n_qualified+' 个合格 · 敞口 '+(on?p.exposure:0)+' ('+(on?p.exposure_pct:0)+'%)</span></div>'+picksHtml;
+}
+
+/* ---------- signal desk ---------- */
+function renderPicks(){
+if(!OVER)return;const p=OVER.plans[GAME];if(!p)return;
+$("picks").innerHTML=p.picks.length?p.picks.map((x,i)=>'<div class="card pickcard" style="margin-bottom:10px"><h2><span class="badge b-vio">#'+(i+1)+'</span>'+esc(x.label)+' <span class="b-dim badge">'+esc(x.market)+'</span><span class="badge '+(x.oos_roi_pct>0?"b-live":"b-off")+'" style="margin-left:auto">OOS ROI '+sign(x.oos_roi_pct)+'%</span></h2><div class="row r3"><div class="mini"><div class="k">赔率</div><div class="v">×'+x.odds.toFixed(2)+'</div></div><div class="mini"><div class="k">单注期望 EV</div><div class="v '+cls(x.ev_per_unit*100)+'">'+sign(x.ev_per_unit*100)+'%</div></div><div class="mini"><div class="k">建议注额</div><div class="v" style="color:var(--gold)">'+x.stake.toFixed(2)+'</div></div></div><div class="row r3" style="margin-top:8px"><div class="mini"><div class="k">条件胜率</div><div class="v">'+(x.p_win*100).toFixed(2)+'%</div></div><div class="mini"><div class="k">返本概率</div><div class="v">'+(x.p_refund*100).toFixed(2)+'%</div></div><div class="mini"><div class="k">样本外注数</div><div class="v">'+fmt(x.oos_bets)+'</div></div></div><div class="note" style="margin-top:8px">公平赔率 ×'+(x.fair_odds||0).toFixed(2)+' · 全额凯利 '+x.kelly_pct.toFixed(2)+'% · 实用凯利 '+x.kelly_used_pct.toFixed(2)+'% · 口径 '+x.scale+'</div></div>').join(""):'<div class="empty">三重闸门当前无通过信号 — 观望就是仓位。</div>';
+const th='<tr><th>市场</th><th>赔率</th><th>胜率</th><th>返本</th><th>EV</th><th>OOS ROI</th><th>注数</th><th>凯利</th><th>建议注</th><th>闸门</th></tr>';
+$("tbl-top").innerHTML=th+p.top_table.map(x=>'<tr><td>'+esc(x.label)+'<span class="note"> '+esc(x.market)+'</span></td><td>×'+x.odds.toFixed(2)+'</td><td>'+(x.p_win*100).toFixed(1)+'%</td><td>'+(x.p_refund*100).toFixed(1)+'%</td><td class="'+cls(x.ev_per_unit*100)+'">'+sign(x.ev_per_unit*100)+'%</td><td class="'+cls(x.oos_roi_pct)+'">'+sign(x.oos_roi_pct)+'%</td><td>'+fmt(x.oos_bets)+'</td><td>'+x.kelly_used_pct.toFixed(1)+'%</td><td>'+x.stake.toFixed(1)+'</td><td>'+(x.qualified?'<span class="badge b-live">过</span>':'<span class="badge b-dim">—</span>')+'</td></tr>').join("");
+}
+
+/* ---------- odds lab ---------- */
+function renderLab(){
+const m=EV[GAME];if(!m)return;
+const chips=GROUPS.map(g=>'<button class="chip'+(GRP===g[0]?" on":"")+'" data-g="'+g[0]+'">'+g[1]+'</button>').join("");
+$("grp-chips").innerHTML=chips;
+$("grp-chips").querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{GRP=b.dataset.g;renderLab()}));
+const pos=$("f-pos").checked,ver=$("f-ver").checked;
+let rows=m.filter(x=>(GRP==="all"||x.group===GRP)&&(!pos||x.ev_per_unit>0)&&(!ver||x.verified));
+rows.sort((a,b)=>b.ev_per_unit-a.ev_per_unit);
+const gn={big_small:"大小",combo:"组合",special:"特牌",other:"其他",number:"号码"};
+const th='<tr><th>市场</th><th>组</th><th>赔率</th><th>胜率</th><th>返本</th><th>EV</th><th>ROI</th><th>公平赔率</th><th>凯利</th><th>口径</th></tr>';
+$("tbl-ev").innerHTML=rows.length?th+rows.map(x=>'<tr><td>'+esc(x.label)+'<span class="note"> '+esc(x.market)+'</span>'+(x.verified?"":' <span class="badge b-off">未验</span>')+'</td><td>'+(gn[x.group]||x.group)+'</td><td>×'+x.odds.toFixed(2)+'</td><td>'+(x.p_win*100).toFixed(1)+'%</td><td>'+(x.p_refund*100).toFixed(1)+'%</td><td class="'+cls(x.ev_per_unit*100)+'">'+sign(x.ev_per_unit*100)+'%</td><td class="'+cls(x.roi_pct)+'">'+sign(x.roi_pct)+'%</td><td>'+(x.fair_odds===Infinity?"∞":"×"+x.fair_odds.toFixed(2))+'</td><td>'+x.kelly_pct.toFixed(1)+'%</td><td class="note">'+x.scale+'</td></tr>').join(""):'<tr><td colspan="10" class="empty">当前筛选无结果 — 放宽开关试试</td></tr>';
+}
+
+/* ---------- draws ---------- */
+function renderDraws(){
+if(!DRAWS)return;
+const rows=DRAWS.slice(-LIMIT).reverse();
+$("draws").innerHTML=rows.map(d=>'<div class="drawrow"><span class="no">#'+esc(d.nbr)+'<br>'+esc(d.time||"")+'</span><span class="d3"><b>'+d.nums[0]+'</b><b>'+d.nums[1]+'</b><b>'+d.nums[2]+'</b></span><b style="font-size:15px">'+d.sum+'</b><span class="badge '+(d.sum>=14?"b-gold":"b-cy")+'">'+(d.sum>=14?"大":"小")+'</span><span class="badge '+(d.sum%2?"b-vio":"b-dim")+'">'+(d.sum%2?"单":"双")+'</span></div>').join("");
+const counts=new Array(28).fill(0);(DRAWS||[]).forEach(d=>counts[d.sum]++);
+const n=DRAWS.length,W=600,H=110,max=Math.max(...counts,1),bw=W/28;
+const expLine=y=>'<line x1="0" y1="'+y+'" x2="600" y2="'+y+'" stroke="rgba(255,255,255,.25)" stroke-dasharray="4 4"/>';
+const bars=counts.map((c,i)=>{const h=Math.max(c/max*(H-18),2);const x=i*bw+3,w=bw-6;const y=H-6-h;const hot=c/n*1000>12;
+return '<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="2.5" fill="'+(hot?"url(#hh)":"rgba(139,92,246,.55)")+'"/>'+'<text x="'+(i*bw+bw/2)+'" y="'+(H-0)+'" font-size="8" fill="rgba(255,255,255,.4)" text-anchor="middle">'+i+'</text>'}).join("");
+const expY=H-6-(Math.max(n/1000,0.0001)/max*(H-18));
+$("hist").innerHTML=bars+expLine(expY.toFixed(1))+'<defs><linearGradient id="hh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>';
+}
+
+/* ---------- health ---------- */
+function kv(o){return Object.entries(o).map(([k,v])=>'<div class="kv"><span class="note">'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join("")}
+let HEALTH=null,DIAG=null;
+function renderHealth(){
+if(HEALTH){$("kv-health").innerHTML=kv({"状态":"正常运行","引擎版本":"QuantCore "+HEALTH.version,"样本总量":fmt(HEALTH.count)+" 期","最新期号":HEALTH.last||"—"})}
+if(HEALTH&&HEALTH.sync){const s=HEALTH.sync;$("kv-sync").innerHTML=kv({"最近同步":(s.at||"").replace("T"," ").slice(0,19)+" UTC","本轮新增":s.added,"重复跳过":s.duplicate,"校验拒绝":s.rejected,"库内总量":fmt(s.count)+" 期","上游最新":s.last||"—"})}
+if(DIAG){$("kv-diag").innerHTML=kv({"连续样本":fmt(DIAG.count)+" 期","最早期号":DIAG.first||"—","最晚期号":DIAG.last||"—","断档区段":DIAG.gaps,"缺失期数":DIAG.missing_periods,"和值 0 次数":DIAG.zero_draws+" ("+(DIAG.zero_pct*100).toFixed(2)+"%)"});
+const src=DIAG.by_source||{};$("kv-src").innerHTML=Object.keys(src).length?Object.entries(src).map(([k,v])=>'<div class="kv"><span class="note">'+esc(k)+'</span><b>'+fmt(v)+' 期</b></div>').join(""):'<div class="empty">无</div>'}
+}
+
+
+/* ---------- yu28 官方杀组 ---------- */
+let YU=null, SHATAB="sha";
+const SHATABS=[["sha","杀组"],["sz","双组"],["ds","AI单双"],["dx","AI大小"]];
+async function loadYu(){try{YU=await api("./api/yu28.json");renderSha()}catch(e){}}
+function renderSha(){
+if(!YU)return;
+$("sha-at").textContent=(YU.at||"").replace("T"," ").slice(5,16)+" UTC";
+$("sha-chips").innerHTML=SHATABS.map(t=>'<button class="chip'+(SHATAB===t[0]?" on":"")+'" data-t="'+t[0]+'">'+t[1]+'</button>').join("");
+$("sha-chips").querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{SHATAB=b.dataset.t;renderSha()}));
+const rows=(YU[SHATAB]||[]).slice(0,30),hit=rows.filter(r=>r.hit!==null),h=hit.filter(r=>r.hit).length;
+const base=SHATAB==="sha"?75:50;
+const th='<tr><th>期号</th><th>预测</th><th>开奖</th><th>和值</th><th>结果</th><th>命中</th></tr>';
+$("sha-body").innerHTML='<div class="note" style="margin-bottom:6px">近 '+hit.length+' 期已开：命中 '+h+' = '+(hit.length?(h/hit.length*100).toFixed(1):"0")+'%（基准 '+base+'%）</div>'+th+rows.map(r=>'<tr><td>'+esc(r.nbr)+'</td><td><b>'+esc(r.predict)+'</b></td><td>'+esc(r.number||"—")+'</td><td>'+esc(r.num??"—")+'</td><td>'+esc(r.result||"待开")+'</td><td>'+(r.hit===null?'<span class="badge b-dim">待开</span>':(r.hit?'<span class="badge b-live">✓</span>':'<span class="badge b-off">✗</span>'))+'</td></tr>').join("");
+const dt=YU.dt||[];
+$("tbl-dt").innerHTML='<tr><th>#</th><th>算法</th><th>近20</th><th>近100</th><th>连中</th><th>遗漏</th></tr>'+dt.map(x=>'<tr><td>#'+x.id+'</td><td>'+esc(x.name)+'</td><td>'+esc(x.hit20)+'</td><td>'+esc(x.hit100)+'</td><td>'+x.streak+'</td><td>'+x.miss+'</td></tr>').join("");
+}
+/* ---------- loaders ---------- */
+async function loadAll(silent){
+try{
+const tasks=[api("./api/overview.json").then(o=>{OVER=o}),api("./api/draws.json").then(d=>{DRAWS=d.draws}),
+api("./api/ev_pc28_high.json").then(e=>{EV.pc28_high=e.markets}),api("./api/ev_pc28.json").then(e=>{EV.pc28=e.markets}),
+api("./api/health.json").then(h=>{HEALTH=h;const s=h.sync;if(s)$("syncTxt").textContent="同步 "+(s.at||"").slice(11,16)+" UTC · "+fmt(h.count)+" 期"}),
+api("./api/diag.json").then(d=>{DIAG=d})];
+await Promise.all(tasks);
+renderCockpit(OVER);renderPicks();renderLab();renderDraws();renderHealth();
+}catch(e){if(!silent)toast("加载失败："+e.message)}
+}
+let timer=null;
+function tick(){clearInterval(timer);const el=$("sw-auto");if(el.checked)timer=setInterval(()=>loadAll(true),30000)}
+async function doRefresh(){const b=$("btn-refresh"),b2=$("btn-refresh2");b.textContent="抓取中…";b2&&(b2.textContent="抓取中…");
+toast("静态模式：数据每 5 分钟由 GitHub Actions 自动更新，请稍后刷新页面");setTimeout(()=>loadAll(true),4000)
+b.textContent="立即抓取数据";b2&&(b2.textContent="手动触发抓取")}
+
+/* ---------- bindings ---------- */
+segBind("seg-game",b=>{GAME=b.dataset.g;renderPicks()});
+segBind("seg-game2",b=>{GAME=b.dataset.g;renderLab()});
+segBind("seg-limit",b=>{LIMIT=Number(b.dataset.l);renderDraws()});
+$("f-pos").addEventListener("change",renderLab);$("f-ver").addEventListener("change",renderLab);
+$("btn-refresh").addEventListener("click",doRefresh);
+const b2=$("btn-refresh2");if(b2)b2.addEventListener("click",doRefresh);
+$("btn-reset").addEventListener("click",()=>{store={};saveSw();["sw-pc28","sw-pc28_high","sw-auto","sw-anim","f-pos","f-ver"].forEach(id=>{const el=$(id);el.checked=(id==="sw-anim"?true:store[id]===undefined?(id!=="f-ver"||true):store[id])});renderGameBox("pc28");renderGameBox("pc28_high");tick();toast("本地开关已重置")});
+["sw-pc28","sw-pc28_high"].forEach(id=>$(id).addEventListener("change",()=>{renderGameBox("pc28");renderGameBox("pc28_high")}));
+$("sw-anim").addEventListener("change",()=>{$("pulse").style.animation=$("sw-anim").checked?"pul 1.6s infinite":"none"});
+setSw("sw-pc28","pc28",true);setSw("sw-pc28_high","pc28_high",true);setSw("sw-auto","auto",true);setSw("sw-anim","anim",true);
+$("f-pos").checked=true;$("f-ver").checked=true;
+loadAll();loadYu();tick();
+window.__QB={
+  setData:(o,d,ev,diag,yu)=>{ if(o)OVER=o; if(d)DRAWS=d; if(ev)EV=ev; if(diag)DIAG=diag; if(yu)YU=yu; },
+  renderAll:()=>{ if(OVER)renderCockpit(OVER); renderPicks(); renderLab(); renderDraws(); renderHealth(); if(typeof renderSha==="function")renderSha(); },
+  boxPlan:renderGameBox, toast,
+  fmt,esc,sign,cls,diceBadges,
+  getGame:()=>GAME, setGame:(g)=>{GAME=g;},
+  getSw:(id)=>$(id)&&$(id).checked
+};
+})();
+</script>
+<script type="module">
+import { GAMES, evalMarket, buildPlan, diagnose, overview, parseDraw } from "./engine.js";
+const api=p=>fetch(p).then(r=>r.json());
+const $=id=>document.getElementById(id);
+const Q=()=>window.__QB;
+let LIVE_DB=null, POLL=null;
+const LIVE_KEY=localStorage.getItem("qb_yu28_key")||"";
+
+async function yu28(p,key){
+  const url=`https://yu28.org/api/${p}${p.includes("?")?"&":"?"}key=${key}`;
+  const r=await fetch(url);
+  if(!r.ok) throw new Error("HTTP "+r.status);
+  return r.json();
+}
+function mergeLive(rows){
+  if(!LIVE_DB)LIVE_DB={};
+  let added=0;
+  for(const raw of rows){
+    const m=String(raw.number||"").match(/^(\d+)\+(\d+)\+(\d+)=(\d+)$/);
+    if(!m)continue;
+    try{
+      const rec=parseDraw({nbr:raw.nbr,nums:[+m[1],+m[2],+m[3]],sum:+m[4],time:raw.time,source:"yu28.org"});
+      if(!LIVE_DB[rec.nbr]){LIVE_DB[rec.nbr]=rec;added++;}
+    }catch(e){}
+  }
+  return added;
+}
+function renderLive(){
+  const q=Q(); if(!q||!LIVE_DB)return;
+  const ks=Object.keys(LIVE_DB).sort((a,b)=>Number(a)-Number(b));
+  const o=overview(LIVE_DB), d=diagnose(LIVE_DB);
+  const ev={pc28:Object.keys(GAMES.pc28.odds).map(m=>evalMarket(GAMES.pc28,m)),
+            pc28_high:Object.keys(GAMES.pc28_high.odds).map(m=>evalMarket(GAMES.pc28_high,m))};
+  const draws=ks.slice(-300).map(k=>LIVE_DB[k]).reverse();
+  q.setData(o,draws,ev,d,null);
+  q.renderAll();
+  $("syncTxt").textContent="实时直连 · "+o.period;
+  q.boxPlan("pc28_high",buildPlan(LIVE_DB,"pc28_high"));
+  q.boxPlan("pc28",buildPlan(LIVE_DB,"pc28"));
+  const last=LIVE_DB[ks[ks.length-1]];
+  if(last){
+    $("d0").textContent=last.nums[0];$("d1").textContent=last.nums[1];$("d2").textContent=last.nums[2];
+    $("dSum").textContent=last.sum;$("dBadges").innerHTML=q.diceBadges(last.sum);
+    $("dTime").textContent="开奖时间 · "+last.time;
+  }
+}
+async function liveTick(){
+  const key=localStorage.getItem("qb_yu28_key"); if(!key)return;
+  try{
+    const j=await yu28("kj.json?nbr=20",key);
+    const added=mergeLive(j.data||[]);
+    const [sha,sz,ds,dx,dt]=await Promise.all([
+      yu28("sha.json?nbr=100",key),yu28("sz.json?nbr=100",key),
+      yu28("ds.json?nbr=100",key),yu28("dx.json?nbr=100",key),
+      yu28("dt.json?category=kill_group&sort=rate100_desc&pageSize=10",key)]);
+    Q().setData(null,null,null,null,{at:new Date().toISOString(),sha:sha.data||[],sz:sz.data||[],ds:ds.data||[],dx:dx.data||[],dt:dt.items||[]});
+    renderLive();
+    if(added)console.log("[live] +"+added+" 期");
+  }catch(e){console.warn("[live]",e.message);}
+}
+function startLive(){
+  api("./api/draws.json").then(d=>{
+    LIVE_DB={};
+    for(const x of [...(d.draws||[])].reverse()){
+      try{LIVE_DB[x.nbr]=parseDraw({nbr:x.nbr,nums:x.nums,sum:x.sum,time:x.time,source:"yu28.org"});}catch(e){}
+    }
+    liveTick(); clearInterval(POLL); POLL=setInterval(liveTick,180000);
+  });
+}
+function setupLive(){
+  const key=prompt("输入 yu28 API Key 开启实时直连（每 3 分钟自动拉 yu28.org）","");
+  if(key===null)return;
+  localStorage.setItem("qb_yu28_key",key.trim());
+  if(key.trim()){startLive();Q().toast("实时直连已开启 · 每 3 分钟刷新");}
+  else{clearInterval(POLL);Q().toast("已切回 GitHub Actions 静态数据");}
+}
+const btn=document.createElement("button");
+btn.className="chip";btn.textContent="⚡ 实时";
+btn.style.cssText="position:fixed;right:12px;top:12px;z-index:60;background:rgba(139,92,246,.4);border-color:rgba(139,92,246,.7);color:#fff";
+btn.onclick=setupLive;
+document.body.appendChild(btn);
+if(LIVE_KEY)startLive();
+</script>
+</body></html>

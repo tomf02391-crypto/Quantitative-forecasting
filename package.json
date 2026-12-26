@@ -1,0 +1,12 @@
+{
+  "name": "pc28-quant-github",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PC28 Quant Workbench — GitHub Pages 静态工作台 + GitHub Actions 定时计算",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node test.js"
+  },
+  "engines": { "node": ">=20" }
+}
