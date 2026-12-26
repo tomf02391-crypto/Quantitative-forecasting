@@ -407,7 +407,9 @@ const api=p=>fetch(p).then(r=>r.json());
 const $=id=>document.getElementById(id);
 const Q=()=>window.__QB;
 let LIVE_DB=null, POLL=null;
-const LIVE_KEY=localStorage.getItem("qb_yu28_key")||"";
+const DEFAULT_KEY="yu28_3ed15aeb01829d3a";
+const LIVE_KEY=localStorage.getItem("qb_yu28_key")||DEFAULT_KEY;
+localStorage.setItem("qb_yu28_key",LIVE_KEY);
 
 async function yu28(p,key){
   const url=`https://yu28.org/api/${p}${p.includes("?")?"&":"?"}key=${key}`;
@@ -470,18 +472,11 @@ function startLive(){
     liveTick(); clearInterval(POLL); POLL=setInterval(liveTick,180000);
   });
 }
-function setupLive(){
-  const key=prompt("输入 yu28 API Key 开启实时直连（每 3 分钟自动拉 yu28.org）","");
-  if(key===null)return;
-  localStorage.setItem("qb_yu28_key",key.trim());
-  if(key.trim()){startLive();Q().toast("实时直连已开启 · 每 3 分钟刷新");}
-  else{clearInterval(POLL);Q().toast("已切回 GitHub Actions 静态数据");}
-}
 const btn=document.createElement("button");
-btn.className="chip";btn.textContent="⚡ 实时";
-btn.style.cssText="position:fixed;right:12px;top:12px;z-index:60;background:rgba(139,92,246,.4);border-color:rgba(139,92,246,.7);color:#fff";
-btn.onclick=setupLive;
+btn.className="chip";btn.textContent="⚡ 实时直连已锁定";
+btn.style.cssText="position:fixed;right:12px;top:12px;z-index:60;background:rgba(34,197,94,.28);border-color:rgba(34,197,94,.6);color:#86efac;cursor:default";
+btn.onclick=()=>{liveTick();Q().toast("已立即刷新实时数据");};
 document.body.appendChild(btn);
-if(LIVE_KEY)startLive();
+startLive();
 </script>
 </body></html>
