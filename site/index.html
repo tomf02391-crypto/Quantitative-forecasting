@@ -200,7 +200,20 @@ nav{display:none}
 .dragon{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:12.5px}
 .dragon:last-child{border:none}
 .dragon .seq{font-size:11px;color:var(--faint);font-family:ui-monospace,monospace}
-@media(max-width:860px){.om-grid{grid-template-columns:repeat(4,1fr)}.pred{grid-template-columns:repeat(2,1fr)}}
+/* 星枢预测 */
+.fc-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.fc-title{font-size:16px;font-weight:700;letter-spacing:.3px}
+.fc-sub{font-size:11px;color:var(--faint);letter-spacing:.6px}
+.fc-list{font:13px/1.95 ui-monospace,"SFMono-Regular",Menlo,Consolas,"PingFang SC",monospace;
+  background:rgba(0,0,0,.24);border:1px solid var(--stroke);border-radius:13px;padding:14px 16px;
+  white-space:pre-wrap;word-break:break-all;color:var(--tx)}
+.fc-list .ln{display:block;padding:1px 0}
+.fc-list .hit-g{color:var(--green)}.fc-list .hit-s{color:var(--cyan)}.fc-list .miss{color:var(--red)}
+.fc-list .next{color:var(--amber);font-weight:700}
+.fc-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.fc-stats .mini{text-align:center}
+.fc-stats .mini .v{font-size:19px}
+@media(max-width:860px){.om-grid{grid-template-columns:repeat(4,1fr)}.pred{grid-template-columns:repeat(2,1fr)}.fc-list{font-size:11.5px;padding:11px 12px}}
 </style></head><body>
 <div class="wrap">
 <header class="glass">
@@ -222,6 +235,7 @@ nav{display:none}
   <button class="navbtn" data-p="draws"><span class="ic">≋</span>开奖流水</button>
   <button class="navbtn" data-p="health"><span class="ic">♥</span>数据体检</button>
   <button class="navbtn" data-p="suite"><span class="ic">◇</span>数据全景</button>
+  <button class="navbtn" data-p="forecast"><span class="ic">✧</span>星枢预测</button>
   <button class="navbtn" data-p="guide"><span class="ic">✦</span>算法手册</button>
   <div class="side-foot">数据源 yu28.org<br>每 2 分钟云端自动更新<br>GitHub Pages 常驻托管</div>
 </aside>
@@ -367,6 +381,32 @@ nav{display:none}
   </div>
 </section>
 
+<!-- 星枢预测 -->
+<section class="page" id="pg-forecast">
+  <div class="card glass">
+    <div class="chead"><h2>星枢预测</h2><span class="en">ASTRADUAL · 星枢双轨算法</span><span class="sp"></span><button class="btn" id="btn-fc-copy">复制快报</button></div>
+    <p class="sub">一轨杀组（/api/sha）、一轨双组（/api/sz）并行判定：🀄组 = 双组命中 · 🀄杀 = 仅杀组命中 · ❌ = 双轨皆失。最后一行是待开期预测。</p>
+    <div class="fc-head"><span class="fc-title">星枢预测</span><span class="fc-sub">最近10条记录</span><span class="sp" style="flex:1"></span><span class="badge b-cyan" id="fc-at">—</span></div>
+    <div class="fc-list" id="fc-list">加载中…</div>
+    <div class="fc-stats"><div class="mini"><div class="k">🀄组 双组命中</div><div class="v g" id="fc-pairs">—</div></div>
+      <div class="mini"><div class="k">🀄杀 仅杀组命中</div><div class="v c" id="fc-kills">—</div></div>
+      <div class="mini"><div class="k">❌ 双轨皆失</div><div class="v r" id="fc-misses">—</div></div></div>
+  </div>
+  <div class="card glass">
+    <div class="chead"><h2>算法口径</h2><span class="en">METHODOLOGY</span></div>
+    <div class="kv"><span>算法名</span><b>星枢双轨算法 AstraDual</b></div>
+    <div class="kv"><span>杀组轨</span><b>pc28.help /api/sha（排除一个组合）</b></div>
+    <div class="kv"><span>双组轨</span><b>pc28.help /api/sz（猜两个组合之一）</b></div>
+    <div class="kv"><span>期号显示</span><b>末两位</b></div>
+    <div class="kv"><span>命中基准</span><b>杀组 75% · 双组 50%</b></div>
+    <div class="kv"><span>推送</span><b>Telegram @XingshusfBot · 每期一条</b></div>
+  </div>
+  <div class="card glass">
+    <div class="chead"><h2>双轨明细</h2><span class="en">DUAL-TRACK DETAIL</span></div>
+    <div class="tw"><table id="tbl-fc"></table></div>
+  </div>
+</section>
+
 <!-- 手册 -->
 <section class="page" id="pg-guide">
   <div class="card glass"><div class="chead"><h2>QuantCore 算法手册</h2><span class="en">METHODOLOGY</span></div>
@@ -404,12 +444,14 @@ nav{display:none}
 <button data-p="draws"><span class="ic">≋</span>开奖</button>
 <button data-p="health"><span class="ic">♥</span>体检</button>
 <button data-p="suite"><span class="ic">◇</span>全景</button>
+<button data-p="forecast"><span class="ic">✧</span>星枢</button>
 <button data-p="guide"><span class="ic">✦</span>手册</button>
 </nav>
 <div class="toast" id="toast"></div>
 
 <script type="module">
 import { GAMES, evalMarket, buildPlan, diagnose, overview, parseDraw } from "./engine.js";
+import { fetchForecast, REPORT_TITLE } from "./forecast.js";
 const $=id=>document.getElementById(id);
 const api=p=>fetch(p).then(r=>r.json());
 const fmt=x=>Number(x).toLocaleString("en-US");
@@ -418,7 +460,7 @@ const sign=x=>(x>=0?"+":"")+Number(x).toFixed(2);
 const cls=x=>x>=0?"g":"r";
 const KEY="yu28_3ed15aeb01829d3a";
 let GAME="pc28_high", GRP="all", LIMIT=100, SHATAB="sha", TREND="sha";
-let DB=null, YU=null, HEALTH=null, DIAG=null, HELP=null;
+let DB=null, YU=null, HEALTH=null, DIAG=null, HELP=null, FC=null;
 let CD_TOTAL=195, CD_LEFT=195, CD_LAST=0, CD_EST=false;
 let CD_FETCHING=false, CD_ZERO_AT=0;
 const GROUPS=[["all","全部"],["big_small","大小单双"],["combo","四组合"],["special","特殊"],["other","其他"],["number","号码"]];
@@ -538,7 +580,25 @@ function renderTrend(){
   const th='<tr><th>期号</th><th>预测</th><th>开奖</th><th>实际</th><th>命中</th></tr>';
   $("tbl-trend").innerHTML='<div class="note" style="margin-bottom:8px">近 '+rows.length+' 期回测命中 <b class="g">'+h+'</b> = '+(rows.length?(h/rows.length*100).toFixed(1):"0")+'%（随机基准 '+base+'%）</div>'+th+rows.map(r=>'<tr><td>'+esc(r.nbr)+'</td><td><b>'+esc(r.predict)+'</b></td><td>'+esc(r.number||"—")+'</td><td>'+esc(r.result||"—")+'</td><td>'+(r.hit?'<span class="badge b-green">✓</span>':'<span class="badge b-red">✗</span>')+'</td></tr>').join("");
 }
-function renderAll(){renderHome();renderPlans();renderLab();renderDraws();renderHealth();renderSha();renderSuite()}
+/* ---------- 星枢预测 ---------- */
+function renderForecast(){
+  if(!FC)return;
+  $("fc-at").textContent=(FC.at||"").replace("T"," ").slice(5,16)+" UTC";
+  const clsOf=l=>l.includes("🀄组")?"hit-g":(l.includes("🀄杀")?"hit-s":(l.includes("❌")?"miss":""));
+  $("fc-list").innerHTML=FC.lines.map(l=>'<span class="ln '+clsOf(l)+'">'+esc(l)+'</span>').join("")+(FC.nextLine?'<span class="ln next">'+esc(FC.nextLine)+'</span>':'');
+  $("fc-pairs").textContent=FC.pairs;$("fc-kills").textContent=FC.kills;$("fc-misses").textContent=FC.misses;
+  const rows=FC.lines.map(l=>{
+    const m=l.match(/^(\d+)期 杀(\S+?) (\S+?)(🀄组|🀄杀|❌) (\d+)$/);
+    return m?{p:m[1],kill:m[2],pair:m[3],mark:m[4],num:m[5]}:null;
+  }).filter(Boolean);
+  $("tbl-fc").innerHTML='<tr><th>期</th><th>杀组轨</th><th>双组轨</th><th>判定</th><th>和值</th></tr>'+rows.map(r=>'<tr><td>'+r.p+'期</td><td>杀'+esc(r.kill)+'</td><td>'+esc(r.pair)+'</td><td class="'+(r.mark==="❌"?"r":(r.mark==="🀄组"?"g":"c"))+'">'+r.mark+'</td><td>'+r.num+'</td></tr>').join("");
+}
+$("btn-fc-copy").onclick=()=>{
+  if(!FC)return;
+  const txt=[REPORT_TITLE,`最近${FC.lines.length}条记录：`,...FC.lines,FC.nextLine].join("\n");
+  navigator.clipboard.writeText(txt).then(()=>toast("快报已复制")).catch(()=>toast("复制失败"));
+};
+function renderAll(){renderHome();renderPlans();renderLab();renderDraws();renderHealth();renderSha();renderSuite();renderForecast()}
 
 async function yu28(p){const r=await fetch("https://yu28.org/api/"+p+(p.includes("?")?"&":"?")+"key="+KEY);if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
 async function helpGet(p){const r=await fetch("https://pc28.help/api/"+p);if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
@@ -596,6 +656,7 @@ async function tick(){
     const [sha,sz,ds,dx,dt]=await Promise.all([yu28("sha.json?nbr=100"),yu28("sz.json?nbr=100"),yu28("ds.json?nbr=100"),yu28("dx.json?nbr=100"),yu28("dt.json?category=kill_group&sort=rate100_desc&pageSize=10")]);
     YU={at:new Date().toISOString(),sha:sha.data||[],sz:sz.data||[],ds:ds.data||[],dx:dx.data||[],dt:dt.items||[]};
     HELP=await fetchHelp();
+    FC=await fetchForecast(10).catch(e=>{console.warn("[星枢]",e.message);return FC});
     syncCountdown((HELP.kj&&HELP.kj.countdown)||"");
     HEALTH={ok:true,version:"2.0.0",count:Object.keys(DB).length,last:Object.keys(DB).sort((a,b)=>Number(a)-Number(b)).pop(),sync:{at:YU.at,added:add,duplicate:20-add,rejected:0,count:Object.keys(DB).length,source:"yu28.org + pc28.help"}};
     DIAG=diagnose(DB);
@@ -608,6 +669,7 @@ async function init(){
   const [d,h,y,hp]=await Promise.all([api("./api/draws.json").catch(()=>({draws:[]})),api("./api/health.json").catch(()=>null),api("./api/yu28.json").catch(()=>null),api("./api/pc28help.json").catch(()=>null)]);
   DB={};for(const x of [...(d.draws||[])].reverse()){try{DB[x.nbr]=parseDraw({nbr:x.nbr,nums:x.nums,sum:x.sum,time:x.time,source:"yu28.org"})}catch(e){}}
   HEALTH=h;YU=y;HELP=hp;DIAG=diagnose(DB);
+  FC=await fetchForecast(10).catch(()=>null);
   renderAll();await tick();setInterval(tick,180000);
   setInterval(countdownLoop,250);
 }
