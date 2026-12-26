@@ -27,6 +27,13 @@ jobs:
         env:
           YU28_API_KEY: ${{ secrets.YU28_API_KEY }}
         run: node build.js
+      - name: Push to Telegram
+        if: always()
+        env:
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+          YU28_API_KEY: ${{ secrets.YU28_API_KEY }}
+        run: node notify.js
       - name: Commit data
         run: |
           git config user.name "github-actions[bot]"
