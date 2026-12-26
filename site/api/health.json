@@ -1,5 +1,1 @@
-<<<<<<< HEAD
-{"ok":true,"version":"2.0.0","count":3028,"last":"3523378","sync":{"at":"2026-12-26T14:34:47.986Z","ok":true,"added":6,"duplicate":94,"rejected":0,"count":3028,"last":"3523378","source":"yu28.org"}}
-=======
-{"ok":true,"version":"2.0.0","count":3033,"last":"3523383","sync":{"at":"2026-12-26T14:51:02.110Z","ok":true,"added":11,"duplicate":89,"rejected":0,"count":3033,"last":"3523383","source":"yu28.org"}}
->>>>>>> b6667bf (integrate pc28.help 20 endpoints + data suite page)
+{"ok":true,"version":"2.0.0","count":3000,"last":"3523384","sync":{"at":"2026-12-26T14:54:20.846Z","ok":true,"added":3000,"duplicate":100,"rejected":0,"count":3000,"last":"3523384","source":"yu28.org"}}
