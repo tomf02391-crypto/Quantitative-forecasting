@@ -288,12 +288,12 @@ svg{display:block;width:100%}
     <div class="mhead">
       <div class="mark"><img src="./favicon.png" alt="星枢"></div>
       <div class="brand"><h1>星枢预测 · PC28 决策台</h1><p>ASTRADUAL · QUANTCORE v2.0</p></div>
-      <div class="hright"><span class="pill"><span class="dot st-dot"></span><span class="st-txt">连接中…</span></span><button class="btn pri btn-sync">同步</button></div>
+      <div class="hright"><span class="pill"><span class="dot st-dot"></span><span class="st-txt">自动更新中</span></span></div>
     </div>
     <div class="topbar">
       <h1 id="pageTitle">总览驾驶舱</h1><span class="en" id="pageEn">OVERVIEW</span>
-      <div class="hright"><span class="pill"><span class="dot st-dot"></span><span class="st-txt">连接中…</span></span>
-      <button class="btn pri btn-sync">同步</button></div>
+      <div class="hright"><span class="pill"><span class="dot st-dot"></span><span class="st-txt">自动更新中</span></span>
+      </div>
     </div>
     <!-- PAGES -->
     <section class="page on" id="pg-home">
@@ -700,7 +700,7 @@ function countdownLoop(){
     if(dt>0&&dt<30) CD_LEFT-=dt;
     if(CD_LEFT<=0){
       CD_LEFT=0;CD_EST=true;paintCountdown();
-      if(!CD_FETCHING&&now-CD_ZERO_AT>8000){CD_ZERO_AT=now;CD_FETCHING=true;tick().finally(()=>CD_FETCHING=false)}
+      if(!CD_FETCHING&&now-CD_ZERO_AT>5000){CD_ZERO_AT=now;CD_FETCHING=true;tick().finally(()=>CD_FETCHING=false)}
       // 官方尚未给出新倒计时时，按 195 秒周期继续预估走秒
       if(CD_LEFT<=0&&now-CD_ZERO_AT>2500){CD_TOTAL=195;CD_LEFT=195;CD_LAST=now;CD_EST=true;paintCountdown()}
       return
@@ -725,16 +725,15 @@ async function tick(){
     }
     const [sha,sz,ds,dx,dt]=await Promise.all([yu28("sha.json?nbr=100"),yu28("sz.json?nbr=100"),yu28("ds.json?nbr=100"),yu28("dx.json?nbr=100"),yu28("dt.json?category=kill_group&sort=rate100_desc&pageSize=10")]);
     YU={at:new Date().toISOString(),sha:sha.data||[],sz:sz.data||[],ds:ds.data||[],dx:dx.data||[],dt:dt.items||[]};
-    setDotOff();document.querySelectorAll(".st-dot").forEach(e=>e.classList.remove("off"));HELP=await fetchHelp();
+    HELP=await fetchHelp();
     FC=await fetchForecast(10).catch(e=>{console.warn("[星枢]",e.message);return FC});
     syncCountdown((HELP.kj&&HELP.kj.countdown)||"");
     HEALTH={ok:true,version:"2.0.0",count:Object.keys(DB).length,last:Object.keys(DB).sort((a,b)=>Number(a)-Number(b)).pop(),sync:{at:YU.at,added:add,duplicate:20-add,rejected:0,count:Object.keys(DB).length,source:"yu28.org + pc28.help"}};
     DIAG=diagnose(DB);
     renderAll();
     if(add)console.log("[实时] +"+add+" 期");
-  }catch(e){setDotOff();setLiveTxt("静态缓存");console.warn("[实时]",e.message)}
+  }catch(e){console.warn("[自动]",e.message)}
 }
-document.querySelectorAll(".btn-sync").forEach(b=>b.onclick=()=>{toast("正在同步…");tick().then(()=>toast("已同步最新数据"))});
 async function init(){
   const [full,d,h,y,hp,fc]=await Promise.all([api("./db.json").catch(()=>null),api("./api/draws.json").catch(()=>({draws:[]})),api("./api/health.json").catch(()=>null),api("./api/yu28.json").catch(()=>null),api("./api/pc28help.json").catch(()=>null),api("./api/forecast.json").catch(()=>null)]);
   DB={};
@@ -745,7 +744,7 @@ async function init(){
   }
   HEALTH=h;YU=y;HELP=hp;DIAG=diagnose(DB);
   FC=fc||await fetchForecast(10).catch(()=>null);
-  renderAll();await tick();setInterval(tick,180000);
+  renderAll();await tick();setInterval(tick,30000);
   setInterval(countdownLoop,250);
 }
 const hp=(location.hash||"").replace("#pg-","").replace("#","");show(hp&&$("pg-"+hp)?hp:"home");
