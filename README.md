@@ -1,4 +1,7 @@
-# PC28 量子决策台 · GitHub 版
+# 星枢预测 · PC28 量子决策台
+
+> 完整交接与运行口径见 [HANDOFF.md](./HANDOFF.md)
+
 
 纯静态部署：GitHub Pages 托管 UI + JSON，GitHub Actions 每 5 分钟从 yu28.org 官方接口抓开奖、算 EV/信号、提交静态文件。**零 KV、零 Cloudflare 依赖、零服务器。**
 
