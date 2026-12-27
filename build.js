@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseDraw, buildPlan, diagnose, overview, history } from "./engine.js";
+import { fetchForecast } from "./forecast.js";
 
 const KEY = process.env.YU28_API_KEY;
 const BASE = "https://yu28.org/api";
@@ -122,6 +123,9 @@ async function main() {
     catch (e) { help.errors[k] = e.message; }
   }));
   write("pc28help", help);
+  // 星枢双轨预生成快报（打开页面即显示，实时直连再覆盖）
+  try { write("forecast", await fetchForecast(10)); console.log("forecast ready"); }
+  catch (e) { console.warn("forecast:", e.message); }
   console.log(`pc28.help: ${HELP_PATHS.length - Object.keys(help.errors).length}/${HELP_PATHS.length} ok`);
   console.log(`OK added=${added} dup=${dup} count=${keys.length} last=${meta.last} (prev=${prevMax})`);
 }

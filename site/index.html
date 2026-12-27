@@ -736,7 +736,7 @@ async function tick(){
 }
 document.querySelectorAll(".btn-sync").forEach(b=>b.onclick=()=>{toast("正在同步…");tick().then(()=>toast("已同步最新数据"))});
 async function init(){
-  const [full,d,h,y,hp]=await Promise.all([api("./db.json").catch(()=>null),api("./api/draws.json").catch(()=>({draws:[]})),api("./api/health.json").catch(()=>null),api("./api/yu28.json").catch(()=>null),api("./api/pc28help.json").catch(()=>null)]);
+  const [full,d,h,y,hp,fc]=await Promise.all([api("./db.json").catch(()=>null),api("./api/draws.json").catch(()=>({draws:[]})),api("./api/health.json").catch(()=>null),api("./api/yu28.json").catch(()=>null),api("./api/pc28help.json").catch(()=>null),api("./api/forecast.json").catch(()=>null)]);
   DB={};
   if(full&&Object.keys(full).length){
     for(const x of Object.values(full)){try{DB[x.nbr]=parseDraw({nbr:x.nbr,nums:x.nums,sum:x.sum,time:x.time,source:x.source||"yu28.org"})}catch(e){}}
@@ -744,7 +744,7 @@ async function init(){
     for(const x of [...(d.draws||[])].reverse()){try{DB[x.nbr]=parseDraw({nbr:x.nbr,nums:x.nums,sum:x.sum,time:x.time,source:"yu28.org"})}catch(e){}}
   }
   HEALTH=h;YU=y;HELP=hp;DIAG=diagnose(DB);
-  FC=await fetchForecast(10).catch(()=>null);
+  FC=fc||await fetchForecast(10).catch(()=>null);
   renderAll();await tick();setInterval(tick,180000);
   setInterval(countdownLoop,250);
 }
