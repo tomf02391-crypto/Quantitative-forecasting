@@ -725,19 +725,24 @@ async function tick(){
     }
     const [sha,sz,ds,dx,dt]=await Promise.all([yu28("sha.json?nbr=100"),yu28("sz.json?nbr=100"),yu28("ds.json?nbr=100"),yu28("dx.json?nbr=100"),yu28("dt.json?category=kill_group&sort=rate100_desc&pageSize=10")]);
     YU={at:new Date().toISOString(),sha:sha.data||[],sz:sz.data||[],ds:ds.data||[],dx:dx.data||[],dt:dt.items||[]};
-    HELP=await fetchHelp();
+    setDotOff();document.querySelectorAll(".st-dot").forEach(e=>e.classList.remove("off"));HELP=await fetchHelp();
     FC=await fetchForecast(10).catch(e=>{console.warn("[星枢]",e.message);return FC});
     syncCountdown((HELP.kj&&HELP.kj.countdown)||"");
     HEALTH={ok:true,version:"2.0.0",count:Object.keys(DB).length,last:Object.keys(DB).sort((a,b)=>Number(a)-Number(b)).pop(),sync:{at:YU.at,added:add,duplicate:20-add,rejected:0,count:Object.keys(DB).length,source:"yu28.org + pc28.help"}};
     DIAG=diagnose(DB);
     renderAll();
     if(add)console.log("[实时] +"+add+" 期");
-  }catch(e){setDotOff();setLiveTxt("离线缓存");console.warn("[实时]",e.message)}
+  }catch(e){setDotOff();setLiveTxt("静态缓存");console.warn("[实时]",e.message)}
 }
 document.querySelectorAll(".btn-sync").forEach(b=>b.onclick=()=>{toast("正在同步…");tick().then(()=>toast("已同步最新数据"))});
 async function init(){
-  const [d,h,y,hp]=await Promise.all([api("./api/draws.json").catch(()=>({draws:[]})),api("./api/health.json").catch(()=>null),api("./api/yu28.json").catch(()=>null),api("./api/pc28help.json").catch(()=>null)]);
-  DB={};for(const x of [...(d.draws||[])].reverse()){try{DB[x.nbr]=parseDraw({nbr:x.nbr,nums:x.nums,sum:x.sum,time:x.time,source:"yu28.org"})}catch(e){}}
+  const [full,d,h,y,hp]=await Promise.all([api("./db.json").catch(()=>null),api("./api/draws.json").catch(()=>({draws:[]})),api("./api/health.json").catch(()=>null),api("./api/yu28.json").catch(()=>null),api("./api/pc28help.json").catch(()=>null)]);
+  DB={};
+  if(full&&Object.keys(full).length){
+    for(const x of Object.values(full)){try{DB[x.nbr]=parseDraw({nbr:x.nbr,nums:x.nums,sum:x.sum,time:x.time,source:x.source||"yu28.org"})}catch(e){}}
+  }else{
+    for(const x of [...(d.draws||[])].reverse()){try{DB[x.nbr]=parseDraw({nbr:x.nbr,nums:x.nums,sum:x.sum,time:x.time,source:"yu28.org"})}catch(e){}}
+  }
   HEALTH=h;YU=y;HELP=hp;DIAG=diagnose(DB);
   FC=await fetchForecast(10).catch(()=>null);
   renderAll();await tick();setInterval(tick,180000);
