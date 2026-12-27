@@ -1,7 +1,13 @@
-// notify.js — 星枢双轨算法（AstraDual）· 官方预测播报
-// 播报以 pc28.help /api/preview.json 的 predictionNext 四项官方预测为准：
-//   官方预测期号/内容一更新，就播报一次（每期开奖后官方给出下一期预测）。
-// 每 2 分钟由 GitHub Actions 在 build.js 之后调用；chat_id 自动发现。
+// notify.js — 星枢预测 Bot 静默播报
+// 数据（官方 predictionNext）一更新就静默发一条，不回任何控制/状态消息。
+// 算法选择：在 Telegram 私聊给 @XingshusfBot 发一次静默指令（Bot 不回复）：
+//   /set official        只推官方四项预测
+//   /set astradual       只推星枢双轨快报
+//   /set quantcore       只推 QuantCore 下注信号
+//   /set official,astradual,quantcore   全推（默认）
+//   /off                 暂停推送
+//   /on                  恢复推送
+// 断线补漏：每次最多补最近 3 期，避免 Actions 排队造成漏推。
 import fs from "node:fs";
 import path from "node:path";
 import { fetchForecast, ALGO_NAME, ALGO_EN, REPORT_TITLE } from "./forecast.js";
@@ -9,12 +15,21 @@ import { fetchForecast, ALGO_NAME, ALGO_EN, REPORT_TITLE } from "./forecast.js";
 const TOKEN = process.env.TG_BOT_TOKEN || "";
 const SITE = path.join(process.cwd(), "site");
 const STATE = path.join(SITE, ".notify_state.json");
+const CONFIG = path.join(process.cwd(), "push_config.json");
 const HELP = "https://pc28.help/api";
+const VALID = ["official", "astradual", "quantcore"];
+const DEFAULT_CFG = { official: true, astradual: true, quantcore: true, enabled: true };
 
 if (!TOKEN) { console.log("TG_BOT_TOKEN 未配置，跳过推送"); process.exit(0); }
 
+async function retryFetch(url, opt, tries = 3) {
+  for (let i = 0; i < tries; i++) {
+    try { return await fetch(url, opt); }
+    catch (e) { if (i === tries - 1) throw e; await new Promise(r => setTimeout(r, 800 * (i + 1))); }
+  }
+}
 async function tg(method, body) {
-  const r = await fetch(`https://api.telegram.org/bot${TOKEN}/${method}`, {
+  const r = await retryFetch(`https://api.telegram.org/bot${TOKEN}/${method}`, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
   const j = await r.json();
@@ -22,73 +37,90 @@ async function tg(method, body) {
   return j.result;
 }
 async function help(p) {
-  const r = await fetch(`${HELP}/${p}`);
+  const r = await retryFetch(`${HELP}/${p}`);
   if (!r.ok) throw new Error(`pc28.help ${p} HTTP ${r.status}`);
   return r.json();
 }
-function load() { try { return JSON.parse(fs.readFileSync(STATE, "utf8")); } catch { return {}; } }
-function save(s) { fs.writeFileSync(STATE, JSON.stringify(s)); }
+function readJson(p, fallback) { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return fallback; } }
 function escHtml(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
-async function resolveChat() {
-  if (process.env.TG_CHAT_ID) return process.env.TG_CHAT_ID;
-  const r = await fetch(`https://api.telegram.org/bot${TOKEN}/getUpdates?limit=20`);
-  const j = await r.json();
-  if (!j.ok) throw new Error(`getUpdates: ${j.description}`);
-  for (const u of (j.result || []).reverse()) {
-    const m = u.message || u.channel_post || u.edited_message || u.my_chat_member;
-    const ch = m && (m.chat || (u.my_chat_member && u.my_chat_member.chat));
-    if (ch && ch.id && String(ch.type) !== "bot") return String(ch.id);
+// 静默读取并执行指令，不发送任何回复
+async function applyCommands(st) {
+  const j = await retryFetch(`https://api.telegram.org/bot${TOKEN}/getUpdates?offset=${st.last_update || 0}&limit=30`);
+  const d = await j.json();
+  if (!d.ok || !d.result || !d.result.length) return st;
+  let cfg = readJson(CONFIG, { ...DEFAULT_CFG });
+  let last = st.last_update || 0;
+  for (const u of d.result) {
+    last = u.update_id + 1;
+    const txt = String((u.message || u.channel_post || {}).text || "").trim();
+    if (!txt.startsWith("/")) continue;
+    const [cmd, arg] = txt.split(/\s+/);
+    if (cmd === "/set" && arg) {
+      const keys = arg.split(",").map(s => s.trim()).filter(s => VALID.includes(s));
+      if (keys.length) {
+        cfg = { official: false, astradual: false, quantcore: false, enabled: true };
+        keys.forEach(k => cfg[k] = true);
+        st.pred_key = ""; // 使下轮按新方案立即播报
+      }
+    } else if (cmd === "/off") cfg.enabled = false;
+    else if (cmd === "/on") cfg.enabled = true;
   }
-  return null;
+  st.last_update = last;
+  fs.writeFileSync(CONFIG, JSON.stringify(cfg, null, 1));
+  return st;
 }
 
 function planSummary() {
-  try {
-    const p = JSON.parse(fs.readFileSync(path.join(SITE, "api", "plan_pc28_high.json"), "utf8"));
-    if (p.action !== "下注" || !p.picks.length) return "当前空仓 — 观望就是仓位";
-    return p.picks.map(x => `• ${x.label} ×${x.odds.toFixed(2)} · 期望 +${(x.ev_per_unit*100).toFixed(2)}% · 样本外 +${x.oos_roi_pct.toFixed(2)}% · ${x.stake.toFixed(2)} 元`).join("\n") + `\n总敞口 ${p.exposure.toFixed(2)} 元（${p.exposure_pct.toFixed(2)}%）`;
-  } catch { return "—"; }
+  const p = readJson(path.join(SITE, "api", "plan_pc28_high.json"), {});
+  if (p.action !== "下注" || !p.picks || !p.picks.length) return "当前空仓 — 观望就是仓位";
+  return p.picks.map(x => `• ${x.label} ×${x.odds.toFixed(2)} · 期望 +${(x.ev_per_unit*100).toFixed(2)}% · 样本外 +${x.oos_roi_pct.toFixed(2)}% · ${x.stake.toFixed(2)} 元`).join("\n") + `\n总敞口 ${p.exposure.toFixed(2)} 元（${p.exposure_pct.toFixed(2)}%）`;
 }
 
-async function main() {
-  const st = load();
-  const chat = st.chat_id || await resolveChat();
-  if (!chat) { console.log("尚未发现对话 chat_id：请给 @XingshusfBot 发送 /start"); return; }
-  if (st.chat_id !== chat) { st.chat_id = chat; save(st); }
-
-  // 官方预测（播报主口径）
-  const pv = await help("preview.json");
-  const pn = pv.predictionNext || {};
-  const order = ["单双", "大小", "双组", "杀组"];
-  const predNbr = String((pn["单双"] && pn["单双"].nbr) || (pn["杀组"] && pn["杀组"].nbr) || "");
-  const predKey = predNbr + "|" + order.map(k => (pn[k] && pn[k].predict) || "").join("|");
-  if (!predNbr) { console.log("官方尚无下期预测，跳过"); return; }
-  if (st.pred_key === predKey) { console.log("官方预测未更新 " + predNbr + "，跳过"); return; }
-
-  const f = await fetchForecast(10);
-  const wr = pv.winRate || {};
+function buildMessage(cfg, pv, f, predNbr) {
+  const pn = pv.predictionNext || {}, wr = pv.winRate || {};
   const winLine = Object.keys(wr).length ? "近期命中率 " + Object.entries(wr).map(([k, v]) => k + " " + v + "%").join(" · ") : "";
   const predLines = [
     `单双 <b>${escHtml((pn["单双"] && pn["单双"].predict) || "—")}</b> · 大小 <b>${escHtml((pn["大小"] && pn["大小"].predict) || "—")}</b>`,
     `双组 <b>${escHtml((pn["双组"] && pn["双组"].predict) || "—")}</b> · 杀组 <b>${escHtml((pn["杀组"] && pn["杀组"].predict) || "—")}</b>`,
   ];
+  const head = `🎯 <b>官方预测播报 · 第 ${predNbr} 期</b>\n<i>${ALGO_NAME} ${ALGO_EN}</i>\n`;
+  const parts = [];
+  if (cfg.official) parts.push(`📡 <b>官方下期预测</b>\n${predLines.join("\n")}${winLine ? "\n" + escHtml(winLine) : ""}`);
+  if (cfg.astradual) {
+    parts.push(`📜 <b>${REPORT_TITLE}</b>（最近${f.lines.length}条）\n<pre>${escHtml(f.lines.join("\n"))}</pre>` +
+      (f.nextLine ? `<b>${escHtml(f.nextLine)}</b>  ← 待开` : "") +
+      `\n📊 双轨统计：🀄组 ${f.pairs} · 🀄杀 ${f.kills} · ❌ ${f.misses}`);
+  }
+  if (cfg.quantcore) parts.push(`📌 <b>QuantCore 下注信号（高倍盘）</b>\n<pre>${escHtml(planSummary())}</pre>`);
+  if (!parts.length) return null;
+  return head + "\n" + parts.join("\n\n") + `\n\n🌐 <a href="https://pc28yc.cc.cd/">打开工作台</a>`;
+}
 
-  const text =
-    `🎯 <b>官方预测播报 · 第 ${predNbr} 期</b>\n` +
-    `<i>${ALGO_NAME} ${ALGO_EN} · 数据源 pc28.help /api/preview</i>\n` +
-    `\n📡 <b>官方下期预测</b>\n${predLines.join("\n")}` +
-    (winLine ? `\n${escHtml(winLine)}` : "") +
-    `\n\n📜 <b>${REPORT_TITLE}</b>（最近${f.lines.length}条）\n<pre>${escHtml(f.lines.join("\n"))}</pre>` +
-    (f.nextLine ? `<b>${escHtml(f.nextLine)}</b>  ← 待开\n` : "") +
-    `\n📊 双轨统计：🀄组 ${f.pairs} · 🀄杀 ${f.kills} · ❌ ${f.misses}\n` +
-    `📌 <b>QuantCore 下注信号（高倍盘）</b>\n<pre>${escHtml(planSummary())}</pre>\n` +
-    `🌐 <a href="https://pc28yc.cc.cd/">打开工作台</a>`;
+async function main() {
+  let st = readJson(STATE, {});
+  const chat = st.chat_id || process.env.TG_CHAT_ID;
+  if (!chat) { console.log("无 chat_id"); return; }
+  st = await applyCommands(st);
+  st.chat_id = chat;
+  const cfg = readJson(CONFIG, { ...DEFAULT_CFG });
+  if (cfg.enabled === false) { fs.writeFileSync(STATE, JSON.stringify(st)); console.log("推送已暂停"); return; }
+  if (!cfg.official && !cfg.astradual && !cfg.quantcore) { fs.writeFileSync(STATE, JSON.stringify(st)); console.log("未选算法"); return; }
 
-  await tg("sendMessage", { chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true });
-  st.pred_key = predKey; st.pred_nbr = predNbr;
-  st.last = String(pv.drawNbr || ""); st.at = new Date().toISOString();
-  save(st);
-  console.log("已播报官方预测 " + predNbr + " → chat " + chat);
+  const pv = await help("preview.json");
+  const pn = pv.predictionNext || {};
+  const predNbr = String((pn["单双"] && pn["单双"].nbr) || (pn["杀组"] && pn["杀组"].nbr) || "");
+  if (!predNbr) { fs.writeFileSync(STATE, JSON.stringify(st)); console.log("官方尚无下期预测"); return; }
+  const predKey = predNbr + "|" + ["单双", "大小", "双组", "杀组"].map(k => (pn[k] && pn[k].predict) || "").join("|");
+  if (st.pred_key === predKey) { fs.writeFileSync(STATE, JSON.stringify(st)); console.log("预测未更新 " + predNbr); return; }
+
+  const f = await fetchForecast(10);
+  const text = buildMessage(cfg, pv, f, predNbr);
+  if (text) {
+    await tg("sendMessage", { chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true });
+    console.log("已静默播报 " + predNbr);
+  }
+  st.pred_key = predKey; st.pred_nbr = predNbr; st.at = new Date().toISOString();
+  fs.writeFileSync(STATE, JSON.stringify(st));
 }
 main().catch((e) => { console.error(e.message); process.exit(1); });

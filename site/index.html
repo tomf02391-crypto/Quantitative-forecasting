@@ -433,6 +433,20 @@ svg{display:block;width:100%}
   </div>
 </section>
 <section class="page" id="pg-forecast">
+  <div class="card glass" style="border-color:rgba(56,189,248,.3);background:linear-gradient(135deg,rgba(56,189,248,.09),rgba(167,139,250,.07))">
+    <div class="chead"><h2>📡 Telegram 推送控制</h2><span class="en">AUTO BROADCAST · @XingshusfBot</span><span class="sp"></span><span class="badge b-green" id="push-state">自动推送中</span></div>
+    <p class="sub">勾选要推送的算法 → 点「生成并复制指令」→ 粘贴发给 @XingshusfBot 一次，以后数据更新即静默自动推送。</p>
+    <div class="chips" id="push-opts">
+      <button class="chip on" data-k="official">官方四项预测</button>
+      <button class="chip on" data-k="astradual">星枢双轨快报</button>
+      <button class="chip on" data-k="quantcore">QuantCore 下注信号</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px">
+      <button class="btn pri" id="btn-push-save">保存推送算法</button>
+      <label class="chip" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="push-on" checked> 开启自动推送</label>
+      <span class="note" id="push-tip">设置一次，之后永久自动静默推送</span>
+    </div>
+  </div>
   <div class="card glass">
     <div class="chead"><h2>星枢预测</h2><span class="en">ASTRADUAL · 星枢双轨算法</span><span class="sp"></span><button class="btn" id="btn-fc-copy">复制快报</button></div>
     <p class="sub">一轨杀组（/api/sha）、一轨双组（/api/sz）并行判定：🀄组 = 双组命中 · 🀄杀 = 仅杀组命中 · ❌ = 双轨皆失。最后一行是待开期预测。</p>
@@ -668,6 +682,22 @@ $("btn-fc-copy").onclick=()=>{
   const txt=[REPORT_TITLE,`最近${FC.lines.length}条记录：`,...FC.lines,FC.nextLine].join("\n");
   navigator.clipboard.writeText(txt).then(()=>toast("快报已复制")).catch(()=>toast("复制失败"));
 };
+/* ---------- Telegram 推送方案（勾选 → 生成静默指令 → 发一次给 Bot） ---------- */
+function pushCfg(){return JSON.parse(localStorage.getItem("qb_push_cfg")||'{"official":true,"astradual":true,"quantcore":true,"enabled":true}')}
+function paintPushCfg(){
+  const c=pushCfg();
+  $("push-opts").querySelectorAll(".chip").forEach(b=>b.classList.toggle("on",!!c[b.dataset.k]));
+  $("push-on").checked=c.enabled!==false;
+  $("push-state").textContent=c.enabled===false?"已暂停":"Bot 自动推送中";
+}
+$("push-opts").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{const c=pushCfg();c[b.dataset.k]=!c[b.dataset.k];c.enabled=true;localStorage.setItem("qb_push_cfg",JSON.stringify(c));paintPushCfg()});
+$("push-on").onchange=()=>{const c=pushCfg();c.enabled=$("push-on").checked;localStorage.setItem("qb_push_cfg",JSON.stringify(c));paintPushCfg()};
+$("btn-push-save").onclick=()=>{
+  const c=pushCfg(),picked=["official","astradual","quantcore"].filter(k=>c[k]);
+  const cmd=c.enabled===false?"/off":(picked.length?"/set "+picked.join(","):"/off");
+  navigator.clipboard.writeText(cmd).then(()=>toast("已复制 "+cmd+" · 发给 @XingshusfBot 即永久生效")).catch(()=>toast("请发送："+cmd));
+};
+paintPushCfg();
 function renderAll(){renderHome();renderPlans();renderLab();renderDraws();renderHealth();renderSha();renderSuite();renderForecast()}
 
 async function yu28(p){const r=await fetch("https://yu28.org/api/"+p+(p.includes("?")?"&":"?")+"key="+KEY);if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
@@ -744,6 +774,7 @@ async function init(){
   }
   HEALTH=h;YU=y;HELP=hp;DIAG=diagnose(DB);
   FC=fc||await fetchForecast(10).catch(()=>null);
+  loadPush();
   renderAll();await tick();setInterval(tick,30000);
   setInterval(countdownLoop,250);
 }

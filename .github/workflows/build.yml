@@ -23,6 +23,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Sync push config
+        run: cp push_config.json site/push_config.json
+
       - name: Build from yu28.org
         env:
           YU28_API_KEY: ${{ secrets.YU28_API_KEY }}
