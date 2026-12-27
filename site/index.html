@@ -526,7 +526,15 @@ import { fetchForecast, REPORT_TITLE } from "./forecast.js";
 const $=id=>document.getElementById(id);
 const setLiveTxt=t=>document.querySelectorAll(".st-txt").forEach(e=>e.textContent=t);
 const setDotOff=()=>document.querySelectorAll(".st-dot").forEach(e=>e.classList.add("off"));
-const api=p=>fetch(p).then(r=>r.json());
+const api=async(p,tries=3)=>{
+  for(let i=0;i<tries;i++){
+    try{
+      const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
+      try{const r=await fetch(p,{signal:c.signal});if(!r.ok)throw new Error("HTTP "+r.status);return await r.json()}
+      finally{clearTimeout(t)}
+    }catch(e){if(i===tries-1)throw e;await new Promise(r=>setTimeout(r,600))}
+  }
+};
 const fmt=x=>Number(x).toLocaleString("en-US");
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const sign=x=>(x>=0?"+":"")+Number(x).toFixed(2);
