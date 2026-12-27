@@ -296,7 +296,7 @@ svg{display:block;width:100%}
       <button class="btn pri btn-sync">同步</button></div>
     </div>
     <!-- PAGES -->
-    <section class="page" id="pg-home">
+    <section class="page on" id="pg-home">
   <div class="desk-grid">
     <div class="col">
       <div class="stats">
@@ -743,7 +743,7 @@ async function init(){
   renderAll();await tick();setInterval(tick,180000);
   setInterval(countdownLoop,250);
 }
-const hp=(location.hash||"").replace("#pg-","").replace("#","");if(hp&&$("pg-"+hp))show(hp);
+const hp=(location.hash||"").replace("#pg-","").replace("#","");show(hp&&$("pg-"+hp)?hp:"home");
 init();
 
 </script>
