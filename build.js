@@ -138,7 +138,8 @@ async function main() {
     };
     const tag = '<script id="boot-data" type="application/json">' + JSON.stringify(boot).replace(/</g, "\\u003c") + '</script>';
     const cleaned = tpl.replace(/<script id="boot-data" type="application\/json">[\s\S]*?<\/script>\n?/, "");
-    fs.writeFileSync(path.join(PAGES, "index.html"), cleaned.replace('<script type="module">', tag + '\n<script type="module">'));
+    const target = cleaned.includes('<script id="boot-data"') ? '<script id="boot-data"' : '<script>';
+    fs.writeFileSync(path.join(PAGES, "index.html"), cleaned.replace(target, tag + '\n' + target));
     console.log("bootstrap inlined", tag.length, "bytes");
   } catch (e) { console.warn("bootstrap:", e.message); }
   console.log(`pc28.help: ${HELP_PATHS.length - Object.keys(help.errors).length}/${HELP_PATHS.length} ok`);
