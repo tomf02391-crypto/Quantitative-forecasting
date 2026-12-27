@@ -126,6 +126,21 @@ async function main() {
   // 星枢双轨预生成快报（打开页面即显示，实时直连再覆盖）
   try { write("forecast", await fetchForecast(10)); console.log("forecast ready"); }
   catch (e) { console.warn("forecast:", e.message); }
+  // 内联首屏引导数据：打开页面零请求即渲染，随后静默自动刷新
+  try {
+    const tpl = fs.readFileSync(path.join(PAGES, "index.html"), "utf8");
+    const boot = {
+      draws: JSON.parse(fs.readFileSync(path.join(DATA_DIR, "draws.json"), "utf8")),
+      health: JSON.parse(fs.readFileSync(path.join(DATA_DIR, "health.json"), "utf8")),
+      yu28: JSON.parse(fs.readFileSync(path.join(DATA_DIR, "yu28.json"), "utf8")),
+      pc28help: JSON.parse(fs.readFileSync(path.join(DATA_DIR, "pc28help.json"), "utf8")),
+      forecast: JSON.parse(fs.readFileSync(path.join(DATA_DIR, "forecast.json"), "utf8")),
+    };
+    const tag = '<script id="boot-data" type="application/json">' + JSON.stringify(boot).replace(/</g, "\\u003c") + '</script>';
+    const cleaned = tpl.replace(/<script id="boot-data" type="application\/json">[\s\S]*?<\/script>\n?/, "");
+    fs.writeFileSync(path.join(PAGES, "index.html"), cleaned.replace('<script type="module">', tag + '\n<script type="module">'));
+    console.log("bootstrap inlined", tag.length, "bytes");
+  } catch (e) { console.warn("bootstrap:", e.message); }
   console.log(`pc28.help: ${HELP_PATHS.length - Object.keys(help.errors).length}/${HELP_PATHS.length} ok`);
   console.log(`OK added=${added} dup=${dup} count=${keys.length} last=${meta.last} (prev=${prevMax})`);
 }
