@@ -44,7 +44,8 @@ jobs:
           git add -Af
           if ! git diff --cached --quiet; then
             git commit -m "data: $(date -u +%Y-%m-%dT%H:%MZ)"
-            git push
+            git pull --rebase origin main || git pull --rebase=false origin main || true
+            git push || { git pull --rebase origin main && git push; } || true
           fi
       - uses: actions/upload-pages-artifact@v3
         with:
