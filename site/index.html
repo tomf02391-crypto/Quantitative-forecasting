@@ -991,7 +991,29 @@ paintPushCfg();
 function renderAll(){renderHome();renderPlans();renderLab();renderDraws();renderHealth();renderSha();renderSuite();renderForecast()}
 
 function withKey(p,key){return `./proxy/${key}.json`}
-async function yu28(p){return api(withKey(p,"yu28"),1)}
+const LIVE_SOURCES=[
+  {name:"pc28.help",url:p=>`https://pc28.help/api/${p}`},
+  {name:"yu28.org",url:p=>`https://yu28.org/api/${p}${p.includes("?")?"&":"?"}key=${KEY}`}
+];
+async function liveKj(){
+  for(const s of LIVE_SOURCES){
+    try{
+      const c=new AbortController(),t=setTimeout(()=>c.abort(),6000);
+      try{
+        const r=await fetch(s.url("kj.json?nbr=30"),{signal:c.signal});
+        if(!r.ok)throw new Error("HTTP "+r.status);
+        const j=await r.json();
+        const rows=(j.data||[]).map(x=>{
+          const m=String(x.number||"").match(/^(\d+)\+(\d+)\+(\d+)=(\d+)$/);
+          if(!m)return null;
+          try{return parseDraw({nbr:x.nbr,nums:[+m[1],+m[2],+m[3]],sum:+m[4],time:x.time||((x.date||"")+" "+(x.time||"")),source:s.name})}catch(e){return null}
+        }).filter(Boolean);
+        if(rows.length)return {rows,source:s.name,countdown:j.countdown||""};
+      }finally{clearTimeout(t)}
+    }catch(e){console.warn("[live]",s.name,e.message)}
+  }
+  return null;
+}
 async function helpGet(p){return api(`./proxy/help_${p.replace(/[^a-zA-Z0-9_]/g,"_")}.json`,1)}
 const HELP_PATHS=[["kj","kj.json?nbr=100"],["preview","preview.json"],["yl","yl.json"],["abc_omission","abc_omission.json"],["yk","yk.json"],["sha","sha.json?nbr=30"],["sz","sz.json?nbr=30"],["ds","ds.json?nbr=30"],["dx","dx.json?nbr=30"],["xh","xh.json"],["jt","jt.json"],["abb","abb.json"],["pl","pl.json"],["keno","keno.json?nbr=5"],["bt28","bt28.json?nbr=1"],["ff28","ff28.json?nbr=1"],["dt","dt.json?pageSize=20"],["dt_kill","dt.json?pageSize=10&category=kill_group&sort=rate100_desc"],["history_status","history/status"],["history_meta","history/meta"]];
 async function fetchHelp(){return api("./api/pc28help.json",1)}
@@ -1027,24 +1049,33 @@ function countdownLoop(){
   CD_LAST=now;paintCountdown();
 }
 async function tick(){
-  // 完全同源：刷新由 GitHub Actions 云端写入静态 JSON，页面只读本地文件
+  // ① 静默直连竞速：拿最新 30 期 + 官方倒计时，不等 Actions
   try{
-    const [d,h,y,hp,fc]=await Promise.all([
-      api("./api/draws.json",1).catch(()=>null),api("./api/health.json",1).catch(()=>null),
-      api("./api/yu28.json",1).catch(()=>null),api("./api/pc28help.json",1).catch(()=>null),
-      api("./api/forecast.json",1).catch(()=>null)]);
+    const live=await liveKj();
+    if(live){
+      let add=0;
+      for(const rec of live.rows){if(!DB[rec.nbr]){DB[rec.nbr]=rec;add++}}
+      syncCountdown(live.countdown);
+      if(add){DIAG=diagnose(DB);HEALTH=Object.assign({},HEALTH,{count:Object.keys(DB).length,last:lastNbr()})}
+    }
+  }catch(e){console.warn("[直连]",e.message)}
+  // ② 静态 JSON 兜底（Actions 云端数据，含全量库与预测）
+  try{
+    const [d,y,hp,fc]=await Promise.all([
+      api("./api/draws.json",1).catch(()=>null),api("./api/yu28.json",1).catch(()=>null),
+      api("./api/pc28help.json",1).catch(()=>null),api("./api/forecast.json",1).catch(()=>null)]);
     if(d&&d.draws){
       const cur=Object.keys(DB||{}).length;
-      if(d.draws.length>cur||(y&&y.at!==(YU&&YU.at))){
+      if(d.draws.length>cur){
         const all={};for(const x of [...d.draws].reverse()){try{all[x.nbr]=parseDraw({nbr:x.nbr,nums:x.nums,sum:x.sum,time:x.time,source:"yu28.org"})}catch(e){}}
         if(Object.keys(all).length>=cur){DB=all;DIAG=diagnose(DB);}
       }
     }
-    if(h)HEALTH=h;if(y)YU=y;if(hp)HELP=hp;if(fc)FC=fc;
-    if(YU&&HELP&&HELP.kj)syncCountdown((HELP.kj.countdown)||"");
-    if(DB)renderAll();
-    setLiveTxt("实时 · "+lastNbr());
-  }catch(e){console.warn("[自动]",e.message)}
+    if(y)YU=y;if(hp)HELP=hp;if(fc)FC=fc;
+    if(HELP&&HELP.kj)syncCountdown((HELP.kj.countdown)||"");
+  }catch(e){console.warn("[静态]",e.message)}
+  if(DB)renderAll();
+  setLiveTxt("实时 · "+lastNbr());
 }
 async function init(){
   let d,h,y,hp,fc;
@@ -1059,7 +1090,7 @@ async function init(){
   HEALTH=h;YU=y;HELP=hp;DIAG=diagnose(DB);
   FC=fc||await fetchForecast(10).catch(()=>null);
   loadPush();
-  renderAll();setLiveTxt("实时 · "+lastNbr());tick();setInterval(tick,30000);
+  renderAll();setLiveTxt("实时 · "+lastNbr());tick();setInterval(tick,15000);
   setInterval(countdownLoop,250);
   // 后台加载全量 db.json，拿到后无感覆盖
   api("./db.json").then(full=>{
