@@ -1083,9 +1083,10 @@ async function tick(){
   }catch(e){console.warn("[直连]",e.message)}
   // ② 静态 JSON 兜底（Actions 云端数据，含全量库与预测）
   try{
-    const [d,y,hp,fc]=await Promise.all([
+    const [d,y,hp,fc,nv2]=await Promise.all([
       api("./api/draws.json",1).catch(()=>null),api("./api/yu28.json",1).catch(()=>null),
-      api("./api/pc28help.json",1).catch(()=>null),api("./api/forecast.json",1).catch(()=>null)]);
+      api("./api/pc28help.json",1).catch(()=>null),api("./api/forecast.json",1).catch(()=>null),
+      api("./api/nova.json",1).catch(()=>null)]);
     if(d&&d.draws){
       const cur=Object.keys(DB||{}).length;
       if(d.draws.length>cur){
@@ -1093,23 +1094,25 @@ async function tick(){
         if(Object.keys(all).length>=cur){DB=all;DIAG=diagnose(DB);}
       }
     }
-    if(y)YU=y;if(hp)HELP=hp;if(fc)FC=fc;
+    if(y)YU=y;if(hp)HELP=hp;if(fc)FC=fc;if(nv2)HELP=Object.assign({},HELP||{},{nova:nv2});
     if(HELP&&HELP.kj)syncCountdown((HELP.kj.countdown)||"");
   }catch(e){console.warn("[静态]",e.message)}
   if(DB)renderAll();
   setLiveTxt("实时 · "+lastNbr());
 }
 async function init(){
-  let d,h,y,hp,fc;
+  let d,h,y,hp,fc,nv;
   try{
     const b=JSON.parse($("boot-data").textContent);
     d=b.draws;h=b.health;y=b.yu28;hp=b.pc28help;fc=b.forecast;
+    if(b.nova)nv=b.nova; else if(hp&&hp.nova)nv=hp.nova;
   }catch(e){
     [d,h,y,hp,fc]=await Promise.all([api("./api/draws.json").catch(()=>({draws:[]})),api("./api/health.json").catch(()=>null),api("./api/yu28.json").catch(()=>null),api("./api/pc28help.json").catch(()=>null),api("./api/forecast.json").catch(()=>null)]);
+    nv=await api("./api/nova.json").catch(()=>null);
   }
   DB={};
   for(const x of [...(d.draws||[])].reverse()){try{DB[x.nbr]=parseDraw({nbr:x.nbr,nums:x.nums,sum:x.sum,time:x.time,source:"yu28.org"})}catch(e){}}
-  HEALTH=h;YU=y;HELP=hp;DIAG=diagnose(DB);if(nv){hp=hp||{};hp.nova=nv}
+  HEALTH=h;YU=y;HELP=hp;DIAG=diagnose(DB);
   FC=fc||await fetchForecast(10).catch(()=>null);
   renderAll();setLiveTxt("实时 · "+lastNbr());tick();setInterval(tick,15000);
   setInterval(countdownLoop,250);
