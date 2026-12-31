@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { parseDraw, buildPlan, diagnose, overview, history } from "./engine.js";
+import { writeNova } from "./nova_build.js";
 import { fetchForecast } from "./forecast.js";
 
 const KEY = process.env.YU28_API_KEY;
@@ -123,6 +124,9 @@ async function main() {
     catch (e) { help.errors[k] = e.message; }
   }));
   write("pc28help", help);
+  // NQL 星枢自研算法（在线学习）
+  try { writeNova(DATA_DIR, db, Number(keys[keys.length-1])+1); }
+  catch (e) { console.warn("nova:", e.message); }
   // 星枢双轨预生成快报（打开页面即显示，实时直连再覆盖）
   try { write("forecast", await fetchForecast(10)); console.log("forecast ready"); }
   catch (e) { console.warn("forecast:", e.message); }
