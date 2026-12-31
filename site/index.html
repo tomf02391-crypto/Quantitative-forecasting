@@ -1089,7 +1089,6 @@ async function init(){
   for(const x of [...(d.draws||[])].reverse()){try{DB[x.nbr]=parseDraw({nbr:x.nbr,nums:x.nums,sum:x.sum,time:x.time,source:"yu28.org"})}catch(e){}}
   HEALTH=h;YU=y;HELP=hp;DIAG=diagnose(DB);
   FC=fc||await fetchForecast(10).catch(()=>null);
-  loadPush();
   renderAll();setLiveTxt("实时 · "+lastNbr());tick();setInterval(tick,15000);
   setInterval(countdownLoop,250);
   // 后台加载全量 db.json，拿到后无感覆盖
