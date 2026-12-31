@@ -523,7 +523,7 @@ svg{display:block;width:100%}
 <script>
 // PC28 Quant Engine — 纯计算内核（999 条件归一，与 core/ev_table.py 同口径）
 const VERSION = "1.0.0";
-const YU28_KEY = process.env.YU28_API_KEY || "";
+const YU28_KEY = (typeof process !== "undefined" && process.env && process.env.YU28_API_KEY) || "";
 
 // ---- 三骰枚举 ----
 const TRIPLES = [];
@@ -838,7 +838,7 @@ document.querySelectorAll(".rail button[data-g]").forEach(b=>{
   const groups={home:["home"],forecast:["forecast"],signal:["signal","lab"],sha:["sha","suite"],draws:["draws"],sys:["health","guide"]};
   b.classList.toggle("on",(groups[b.dataset.g.replace("-group","")]||[]).includes(p));
 });
-$("moreSheet").classList.remove("on");history.replaceState(null,"","#"+p);window.scrollTo(0,0)}
+$("moreSheet").classList.remove("on");try{window.history.replaceState(null,"","#"+p)}catch(e){};window.scrollTo(0,0)}
 document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>show(b.dataset.p));
 document.querySelectorAll(".rail button[data-g]").forEach(b=>b.onclick=()=>{const first={home:"home","forecast-group":"forecast","signal-group":"signal","sha-group":"sha","draws-group":"draws","sys-group":"health"};const p=b.dataset.g==="home-group"?"home":first[b.dataset.g]||"home";show(p)});
 $("btn-more").onclick=()=>$("moreSheet").classList.toggle("on");
