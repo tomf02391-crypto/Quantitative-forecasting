@@ -147,6 +147,15 @@ http.createServer(async (req, res) => {
     res.end(JSON.stringify({ service: "xingshu-orbit-datahub", version: "8.0-merged",
       endpoints: ["/api/draws?limit=N&since=NBR", "/api/audit", "/api/status", "/health"],
       probability: probabilityTable() }));
+  } else if (req.url === "/api/algorithms") {
+    const now = Date.now();
+    if (!globalThis.__algoCache || now - globalThis.__algoCache.at > 60000) {
+      const { predictAll } = await import("./algorithms.js");
+      const history = await getDraws(500);
+      globalThis.__algoCache = { at: now, data: await predictAll(history) };
+    }
+    res.writeHead(200, cors);
+    res.end(JSON.stringify({ ok: true, ...globalThis.__algoCache.data }));
   } else { res.writeHead(404, cors); res.end(JSON.stringify({ ok: false })); }
 }).listen(port, "0.0.0.0", () => console.log(`[worker] health on :${port}`));
 
