@@ -1,9 +1,16 @@
-name: PC28 Quant Realtime Build
+name: PC28 Quant Build
+# 本 workflow 只负责建站/算数据。Telegram 实时推送已拆到 notify.yml 的常驻轮询，
+# 不要再把 notify 塞回这里：schedule 最短 5 分钟且经常延迟/丢弃，
+# 开奖周期 3.5 分钟，靠 cron 推送必然漏期。
 on:
   schedule:
-    - cron: '*/2 * * * *'
+    - cron: '4-59/5 * * * *'
   push:
     branches: [main]
+    paths-ignore:
+      - 'site/.notify_state.json'
+      - 'push_config.json'
+      - 'site/push_config.json'
   workflow_dispatch:
 permissions:
   contents: write
@@ -15,36 +22,31 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - name: Sync push config
         run: cp push_config.json site/push_config.json
-
       - name: Build from yu28.org
         env:
           YU28_API_KEY: ${{ secrets.YU28_API_KEY }}
         run: node build.js
-      - name: Push to Telegram
-        if: always()
-        env:
-          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
-          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
-          YU28_API_KEY: ${{ secrets.YU28_API_KEY }}
-        run: node notify.js
       - name: Commit data
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -Af
+          git add -Af -- ':!site/.notify_state.json' ':!push_config.json' ':!site/push_config.json'
           if ! git diff --cached --quiet; then
-            git commit -m "data: $(date -u +%Y-%m-%dT%H:%MZ)"
-            git pull --rebase origin main || git pull --rebase=false origin main || true
+            git commit -m "data: $(date -u +%Y-%m-%dT%H:%MZ) [skip ci]"
+            git pull --rebase origin main || git rebase --abort || true
             git push || { git pull --rebase origin main && git push; } || true
           fi
       - uses: actions/upload-pages-artifact@v3
