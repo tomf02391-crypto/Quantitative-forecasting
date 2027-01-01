@@ -144,10 +144,11 @@ async function main() {
   const pv = await help("preview.json");
   // 账本结算上一期 + 每日 00:05 后发昨日日报（best-effort，失败不影响推送）
   try {
-    if (pv.drawNbr && pv.drawNums) {
-      const nums = String(pv.drawNums).split("+").map(Number);
+    const kj = await help("kj.json?nbr=5");
+    for (const d of (kj.data || [])) {
+      const nums = String(d.number || "").split("+").map(Number);
       if (nums.length === 3 && nums.every(n => Number.isInteger(n)))
-        await ledger.settlePeriod(String(pv.drawNbr), { nums });
+        await ledger.settlePeriod(String(d.nbr), { nums });
     }
     const nowCst = new Date(Date.now() + 8 * 3600e3);
     const todayCst = nowCst.toISOString().slice(0, 10);
