@@ -9,8 +9,10 @@ async function getPool() {
   if (!process.env.DATABASE_URL) return null;
   try {
     const { default: pg } = await import("pg");
+    // Altare Postgres 用自签证书；连接串里的 sslmode 会覆盖下面的 ssl 配置，必须剥掉
+    const cs = process.env.DATABASE_URL.replace(/([?&])sslmode=[^&]*/g, "$1").replace(/[?&]$/, "");
     pool = new pg.Pool({
-      connectionString: process.env.DATABASE_URL,
+      connectionString: cs,
       ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: false },
       max: 2, idleTimeoutMillis: 30000, connectionTimeoutMillis: 8000,
     });
