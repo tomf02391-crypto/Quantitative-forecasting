@@ -124,8 +124,15 @@ async function main() {
     catch (e) { help.errors[k] = e.message; }
   }));
   write("pc28help", help);
-  // NQL 星枢自研算法（在线学习）
-  try { writeNova(DATA_DIR, db, Number(keys[keys.length-1])+1); }
+  // NQL 星枢自研算法（在线学习）+ SG-3 杀组专用
+  try {
+    const shaCur=(help.sha&&help.sha.data&&help.sha.data[0])||null;
+    const shaHist=(help.sha&&help.sha.data||[]).filter(x=>x.hit!==null).slice(0,30);
+    const shaRate=shaHist.length?shaHist.filter(x=>x.hit).length/shaHist.length:0.75;
+    globalThis.__officialKill=shaCur?shaCur.predict:null;
+    globalThis.__officialRate=shaRate;
+    writeNova(DATA_DIR, db, Number(keys[keys.length-1])+1, globalThis.__officialKill, globalThis.__officialRate);
+  }
   catch (e) { console.warn("nova:", e.message); }
   // 星枢双轨预生成快报（打开页面即显示，实时直连再覆盖）
   try { write("forecast", await fetchForecast(10)); console.log("forecast ready"); }
