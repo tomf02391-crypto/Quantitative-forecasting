@@ -13,11 +13,17 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fetchForecast, ALGO_NAME, ALGO_EN, REPORT_TITLE } from "./forecast.js";
+import { createLedger } from "./ledger.js";
 
 const TOKEN = process.env.TG_BOT_TOKEN || "";
 const SITE = path.join(process.cwd(), "site");
 const STATE = path.join(SITE, ".notify_state.json");
 const CONFIG = path.join(process.cwd(), "push_config.json");
+const LEDGER_FILE = path.join(process.cwd(), "ledger.json");
+const ledger = createLedger({
+  load: async () => readJson(LEDGER_FILE, { version: 1, entries: [] }),
+  save: async (data) => fs.writeFileSync(LEDGER_FILE, JSON.stringify(data)),
+});
 const HELP = "https://pc28.help/api";
 const VALID = ["official", "astradual", "quantcore"];
 const DEFAULT_CFG = { official: true, astradual: true, quantcore: true, enabled: true };
@@ -96,6 +102,15 @@ async function planSummary() {
   return p.picks.map(x => `• ${x.label} ×${x.odds.toFixed(2)} · 期望 +${(x.ev_per_unit*100).toFixed(2)}% · 样本外 +${x.oos_roi_pct.toFixed(2)}% · ${x.stake.toFixed(2)} 元`).join("\n") + `\n总敞口 ${p.exposure.toFixed(2)} 元（${p.exposure_pct.toFixed(2)}%）`;
 }
 
+async function planPicks() {
+  try {
+    const r = await retryFetch("https://pc28yc.cc.cd/api/plan_pc28_high.json", {}, 1);
+    if (r.ok) { const p = await r.json(); return p.action === "下注" ? (p.picks || []) : []; }
+  } catch {}
+  const p = readJson(path.join(SITE, "api", "plan_pc28_high.json"), {});
+  return p.action === "下注" ? (p.picks || []) : [];
+}
+
 async function buildMessage(cfg, pv, f, predNbr) {
   const pn = pv.predictionNext || {}, wr = pv.winRate || {};
   const winLine = Object.keys(wr).length ? "近期命中率 " + Object.entries(wr).map(([k, v]) => k + " " + v + "%").join(" · ") : "";
@@ -127,6 +142,29 @@ async function main() {
   if (!cfg.official && !cfg.astradual && !cfg.quantcore) { fs.writeFileSync(STATE, JSON.stringify(st)); console.log("未选算法"); return; }
 
   const pv = await help("preview.json");
+  // 账本结算上一期 + 每日 00:05 后发昨日日报（best-effort，失败不影响推送）
+  try {
+    if (pv.drawNbr && pv.drawNums) {
+      const nums = String(pv.drawNums).split("+").map(Number);
+      if (nums.length === 3 && nums.every(n => Number.isInteger(n)))
+        await ledger.settlePeriod(String(pv.drawNbr), { nums });
+    }
+    const nowCst = new Date(Date.now() + 8 * 3600e3);
+    const todayCst = nowCst.toISOString().slice(0, 10);
+    if (nowCst.getUTCHours() === 0 && nowCst.getUTCMinutes() >= 5 && st.last_daily_report !== todayCst) {
+      const y = new Date(nowCst - 86400e3).toISOString().slice(0, 10);
+      const rep = await ledger.dailyReport(y);
+      if (rep.periods > 0) {
+        const pct = (x) => x && x.rate != null ? (x.rate * 100).toFixed(1) + "%(" + x.hits + "/" + x.total + ")" : "—";
+        await tg("sendMessage", { chat_id: chat, text:
+          `🧾 <b>星枢日报 ${y}</b>\n播报 ${rep.periods} 期 · 已结算 ${rep.settledPeriods} 期\n` +
+          `官方 单双 ${pct(rep.official?.单双)} 大小 ${pct(rep.official?.大小)} 双组 ${pct(rep.official?.双组)} 杀组 ${pct(rep.official?.杀组)}\n` +
+          `QuantCore 模拟盈亏 ${rep.quantcore.pnl >= 0 ? "+" : ""}${rep.quantcore.pnl.toFixed(2)} 元 · 累计 ${rep.cumulativeEquity >= 0 ? "+" : ""}${rep.cumulativeEquity.toFixed(2)} 元 · 最大回撤 ${rep.maxDrawdown.toFixed(2)} 元`,
+          parse_mode: "HTML" });
+      }
+      st.last_daily_report = todayCst;
+    }
+  } catch (e) { console.warn("ledger/daily:", e.message); }
   const pn = pv.predictionNext || {};
   const predNbr = String((pn["单双"] && pn["单双"].nbr) || (pn["杀组"] && pn["杀组"].nbr) || "");
   if (!predNbr) { fs.writeFileSync(STATE, JSON.stringify(st)); console.log("官方尚无下期预测"); return; }
@@ -144,6 +182,15 @@ async function main() {
     await tg("sendMessage", { chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true });
     console.log("已静默播报 " + predNbr);
   }
+  try {
+    await ledger.recordBroadcast({
+      nbr: predNbr, at: new Date().toISOString(),
+      official: Object.fromEntries(["单双","大小","双组","杀组"].map(k => [k, (pn[k] && pn[k].predict) || null])),
+      astradualNextLine: f.nextLine || null,
+      quantcorePicks: cfg.quantcore ? await planPicks() : [],
+      game: "high",
+    });
+  } catch (e) { console.warn("ledger record:", e.message); }
   st.pred_key = predKey; st.pred_nbr = predNbr; st.at = new Date().toISOString();
   fs.writeFileSync(STATE, JSON.stringify(st));
 }

@@ -8,6 +8,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { PushMonitor } from "./alert.js";
+import { fetchDrawsHelp, fetchDrawsYu28, arbitrate, continuityCheck } from "./collector.js";
+import { upsertDraws, syncLedger, dbStats } from "./store.js";
 
 const POLL_MS = Number(process.env.POLL_SECONDS || 10) * 1000;
 const STATE_FILE = path.join(process.cwd(), "site", ".notify_state.json");
@@ -110,6 +112,24 @@ http.createServer((req, res) => {
       lastPeriod: monitor.lastPeriod, paused: monitor.paused, alerted: monitor.alerted }));
   } else { res.writeHead(404); res.end(); }
 }).listen(port, "0.0.0.0", () => console.log(`[worker] health on :${port}`));
+
+async function collect() {
+  try {
+    const helpDraws = await fetchDrawsHelp(20);
+    let yuDraws = [];
+    if (process.env.YU28_API_KEY) {
+      try { yuDraws = await fetchDrawsYu28(20, process.env.YU28_API_KEY); }
+      catch (e) { console.warn("[collector] yu28:", e.message); }
+    }
+    const arb = arbitrate(helpDraws, yuDraws);
+    if (arb.conflicts.length) console.warn("[collector] CONFLICTS:", JSON.stringify(arb.conflicts.map(c => c.nbr)));
+    const all = [...arb.confirmed, ...arb.single];
+    const cont = continuityCheck(all);
+    if (!cont.ok) console.warn("[collector] gaps in last20:", JSON.stringify(cont.gaps));
+    const n = await upsertDraws(all);
+    if (n) console.log(`[collector] upserted ${n} draws (confirmed=${arb.stats.confirmed} single=${arb.stats.single} conflict=${arb.stats.conflicts})`);
+  } catch (e) { console.warn("[collector]", e.message); }
+}
 
 await hydrate();
 console.log(`[worker] polling every ${POLL_MS / 1000}s`);
