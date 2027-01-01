@@ -16,3 +16,7 @@
 - `docs/research/`：Orbit 研究脚本与结果 JSON 存档。
 - 未合并：Python server.py/datahub、Vercel relay（api/relay.js）、orbit-relay，
   因 Altare worker 已覆盖采集/仲裁/落库/API，引入会造成双写与双推送。
+
+## 完整合并（2027-01-02 追加）
+Orbit 项目全部源码已进入仓库 `orbit/` 目录（前端、Python 服务、Vercel 中继、研究、测试），
+说明见 `orbit/MERGE.md`。线上仍以 Altare worker 为唯一运行服务。
