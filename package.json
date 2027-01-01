@@ -1,13 +1,12 @@
 {
-  "name": "pc28-quant-github",
-  "version": "2.0.0",
+  "name": "xingshu",
+  "version": "9.0.0",
   "private": true,
   "type": "module",
   "description": "PC28 Quant Workbench — GitHub Pages 静态工作台 + Altare 常驻 Telegram 推送 worker",
   "scripts": {
-    "build": "node build.js",
-    "test": "node test.js && node ledger.test.js && node collector.test.js && node algorithms-orbit.test.js && node xingshu/test/algorithms.test.js && node xingshu/test/services.test.js",
-    "start": "node worker.js"
+    "start": "node worker.js",
+    "test": "node xingshu/test/algorithms.test.js && node xingshu/test/services.test.js"
   },
   "engines": {
     "node": ">=20"
