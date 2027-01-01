@@ -9,7 +9,7 @@ export const ALGO_EN = "AstraDual";
 export const REPORT_TITLE = "星枢预测";
 
 export async function helpGet(p) {
-  const r = await fetch(`${HELP}/${p}`, { headers: { Accept: "application/json" } });
+  const r = await fetch(`${HELP}/${p}`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(8000) });
   if (!r.ok) throw new Error(`pc28.help ${p} HTTP ${r.status}`);
   return r.json();
 }

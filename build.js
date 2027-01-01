@@ -14,7 +14,7 @@ fs.mkdirSync(DATA_DIR, { recursive: true });
 
 async function yu28(p) {
   const url = `${BASE}/${p}${p.includes("?") ? "&" : "?"}key=${KEY}`;
-  const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" } });
+  const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`yu28 ${p} HTTP ${res.status}`);
   const j = await res.json();
   if (j.error) throw new Error(`yu28 ${p} ${j.error.code || ""}`);
@@ -22,7 +22,7 @@ async function yu28(p) {
 }
 
 async function pc28help(p) {
-  const res = await fetch(`${HELP}/${p}`, { headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" } });
+  const res = await fetch(`${HELP}/${p}`, { headers: { "User-Agent": "Mozilla/5.0", Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`pc28.help ${p} HTTP ${res.status}`);
   const j = await res.json();
   if (j.message === "error" || (j.error && j.error.code)) throw new Error(`pc28.help ${p} ${j.error?.code || "error"}`);

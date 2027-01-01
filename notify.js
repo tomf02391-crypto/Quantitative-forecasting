@@ -7,7 +7,9 @@
 //   /set official,astradual,quantcore   全推（默认）
 //   /off                 暂停推送
 //   /on                  恢复推送
-// 断线补漏：每次最多补最近 3 期，避免 Actions 排队造成漏推。
+// 实时性：由 Altare 常驻 worker（worker.js）每 10 秒调用一次本脚本，
+// 不再依赖 GitHub schedule（最短 5 分钟且经常延迟/丢弃，开奖周期只有 3.5 分钟，必然漏推）。
+// 去重状态由 worker.js 存 Altare KV（无 KV 时用本地文件），重新部署不重推、不漏推当前期。
 import fs from "node:fs";
 import path from "node:path";
 import { fetchForecast, ALGO_NAME, ALGO_EN, REPORT_TITLE } from "./forecast.js";
@@ -22,9 +24,9 @@ const DEFAULT_CFG = { official: true, astradual: true, quantcore: true, enabled:
 
 if (!TOKEN) { console.log("TG_BOT_TOKEN 未配置，跳过推送"); process.exit(0); }
 
-async function retryFetch(url, opt, tries = 3) {
+async function retryFetch(url, opt = {}, tries = 3) {
   for (let i = 0; i < tries; i++) {
-    try { return await fetch(url, opt); }
+    try { return await fetch(url, { ...opt, signal: AbortSignal.timeout(8000) }); }
     catch (e) { if (i === tries - 1) throw e; await new Promise(r => setTimeout(r, 800 * (i + 1))); }
   }
 }
@@ -71,13 +73,19 @@ async function applyCommands(st) {
   return st;
 }
 
-function planSummary() {
-  const p = readJson(path.join(SITE, "api", "plan_pc28_high.json"), {});
+async function planSummary() {
+  // 常驻循环的 checkout 会变旧：QuantCore 计划优先取线上最新版，失败才用本地副本
+  let p = null;
+  try {
+    const r = await retryFetch("https://pc28yc.cc.cd/api/plan_pc28_high.json", {}, 1);
+    if (r.ok) p = await r.json();
+  } catch {}
+  if (!p) p = readJson(path.join(SITE, "api", "plan_pc28_high.json"), {});
   if (p.action !== "下注" || !p.picks || !p.picks.length) return "当前空仓 — 观望就是仓位";
   return p.picks.map(x => `• ${x.label} ×${x.odds.toFixed(2)} · 期望 +${(x.ev_per_unit*100).toFixed(2)}% · 样本外 +${x.oos_roi_pct.toFixed(2)}% · ${x.stake.toFixed(2)} 元`).join("\n") + `\n总敞口 ${p.exposure.toFixed(2)} 元（${p.exposure_pct.toFixed(2)}%）`;
 }
 
-function buildMessage(cfg, pv, f, predNbr) {
+async function buildMessage(cfg, pv, f, predNbr) {
   const pn = pv.predictionNext || {}, wr = pv.winRate || {};
   const winLine = Object.keys(wr).length ? "近期命中率 " + Object.entries(wr).map(([k, v]) => k + " " + v + "%").join(" · ") : "";
   const predLines = [
@@ -92,7 +100,7 @@ function buildMessage(cfg, pv, f, predNbr) {
       (f.nextLine ? `<b>${escHtml(f.nextLine)}</b>  ← 待开` : "") +
       `\n📊 双轨统计：🀄组 ${f.pairs} · 🀄杀 ${f.kills} · ❌ ${f.misses}`);
   }
-  if (cfg.quantcore) parts.push(`📌 <b>QuantCore 下注信号（高倍盘）</b>\n<pre>${escHtml(planSummary())}</pre>`);
+  if (cfg.quantcore) parts.push(`📌 <b>QuantCore 下注信号（高倍盘）</b>\n<pre>${escHtml(await planSummary())}</pre>`);
   if (!parts.length) return null;
   return head + "\n" + parts.join("\n\n") + `\n\n🌐 <a href="https://pc28yc.cc.cd/">打开工作台</a>`;
 }
@@ -111,11 +119,16 @@ async function main() {
   const pn = pv.predictionNext || {};
   const predNbr = String((pn["单双"] && pn["单双"].nbr) || (pn["杀组"] && pn["杀组"].nbr) || "");
   if (!predNbr) { fs.writeFileSync(STATE, JSON.stringify(st)); console.log("官方尚无下期预测"); return; }
+  if (pv.drawNbr && Number(predNbr) <= Number(pv.drawNbr)) {
+    fs.writeFileSync(STATE, JSON.stringify(st));
+    console.log(`预测期 ${predNbr} 已开奖（最新 ${pv.drawNbr}），跳过过期推送`);
+    return;
+  }
   const predKey = predNbr + "|" + ["单双", "大小", "双组", "杀组"].map(k => (pn[k] && pn[k].predict) || "").join("|");
   if (st.pred_key === predKey) { fs.writeFileSync(STATE, JSON.stringify(st)); console.log("预测未更新 " + predNbr); return; }
 
   const f = await fetchForecast(10);
-  const text = buildMessage(cfg, pv, f, predNbr);
+  const text = await buildMessage(cfg, pv, f, predNbr);
   if (text) {
     await tg("sendMessage", { chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true });
     console.log("已静默播报 " + predNbr);

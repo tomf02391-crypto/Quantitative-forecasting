@@ -3,7 +3,7 @@
 > 完整交接与运行口径见 [HANDOFF.md](./HANDOFF.md)
 
 
-纯静态部署：GitHub Pages 托管 UI + JSON，GitHub Actions 每 5 分钟从 yu28.org 官方接口抓开奖、算 EV/信号、提交静态文件。**零 KV、零 Cloudflare 依赖、零服务器。**
+纯静态部署：GitHub Pages 托管 UI + JSON，GitHub Actions 每 5 分钟从 yu28.org 官方接口抓开奖、算 EV/信号、提交静态文件；Telegram 推送由 Altare 常驻 worker 每 10 秒检查、更新即发（见 worker.js；Altare 需关 auto-deploy 并设 TG_BOT_TOKEN/TG_CHAT_ID，KV 可选但推荐）。**零 KV、零 Cloudflare 依赖、零服务器。**
 
 ## 部署步骤
 
