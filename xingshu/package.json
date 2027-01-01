@@ -1,0 +1,1 @@
+{"dependencies":{"pg":"^8.13.0"},"description":"星枢 Xingshu — PC28 量子决策台（Quantitative-forecasting + Orbit v8 全面重构）","engines":{"node":">=18"},"name":"xingshu","scripts":{"start":"node src/server.js","test":"node test/algorithms.test.js && node test/services.test.js"},"type":"module","version":"9.0.0"}
