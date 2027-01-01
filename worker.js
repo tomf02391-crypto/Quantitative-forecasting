@@ -14,6 +14,7 @@ import { upsertDraws, syncLedger, dbStats } from "./store.js";
 const POLL_MS = Number(process.env.POLL_SECONDS || 10) * 1000;
 const STATE_FILE = path.join(process.cwd(), "site", ".notify_state.json");
 const CONFIG_FILE = path.join(process.cwd(), "push_config.json");
+const LEDGER_FILE = path.join(process.cwd(), "ledger.json");
 const KV = process.env.KV_URL && process.env.KV_NAMESPACE && process.env.KV_TOKEN
   ? { url: process.env.KV_URL.replace(/\/$/, ""), ns: process.env.KV_NAMESPACE, token: process.env.KV_TOKEN }
   : null;
@@ -64,9 +65,10 @@ async function kvPut(key, value) {
 async function hydrate() {
   if (!KV) { console.log("[worker] no KV configured, using local state files"); return; }
   try {
-    const [state, config] = await Promise.all([kvGet("notify_state"), kvGet("push_config")]);
+    const [state, config, ledger] = await Promise.all([kvGet("notify_state"), kvGet("push_config"), kvGet("ledger")]);
     if (state) fs.writeFileSync(STATE_FILE, state);
     if (config) fs.writeFileSync(CONFIG_FILE, config);
+    if (ledger) fs.writeFileSync(LEDGER_FILE, ledger);
     console.log(`[worker] state restored from KV (state=${!!state} config=${!!config})`);
   } catch (e) { console.warn("[worker] KV restore failed, using local files:", e.message); }
 }
@@ -74,12 +76,16 @@ async function hydrate() {
 const persisted = new Map();
 async function persist() {
   if (!KV) return;
-  for (const [key, file] of [["notify_state", STATE_FILE], ["push_config", CONFIG_FILE]]) {
+  for (const [key, file] of [["notify_state", STATE_FILE], ["push_config", CONFIG_FILE], ["ledger", LEDGER_FILE]]) {
     try {
       const value = fs.readFileSync(file, "utf8");
       if (persisted.get(key) === value) continue;
       await kvPut(key, value);
       persisted.set(key, value);
+      if (key === "ledger") {
+        try { await syncLedger(JSON.parse(value).entries || []); }
+        catch (e) { console.warn("[worker] ledger pg sync:", e.message); }
+      }
     } catch (e) { console.warn(`[worker] KV persist ${key} failed:`, e.message); }
   }
 }
