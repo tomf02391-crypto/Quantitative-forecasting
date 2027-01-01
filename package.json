@@ -3,10 +3,13 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "PC28 Quant Workbench — GitHub Pages 静态工作台 + GitHub Actions 定时计算",
+  "description": "PC28 Quant Workbench \u2014 GitHub Pages \u9759\u6001\u5de5\u4f5c\u53f0 + GitHub Actions \u5b9a\u65f6\u8ba1\u7b97",
   "scripts": {
     "build": "node build.js",
-    "test": "node test.js"
+    "test": "node test.js",
+    "start": "node server.js"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }
