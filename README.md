@@ -38,3 +38,10 @@
 YU28_API_KEY=yu28_xxx node build.js
 python3 -m http.server 8080 --directory pages
 ```
+
+## 星枢 Orbit v8（已合并）
+
+`orbit/` 目录为 xingshu-mail 项目全部源码（前端星轨引擎、Python 数据服务、Vercel 中继、研究与测试），
+2027-01-02 与本项目合并为一个仓库。线上运行以 Altare worker 为唯一服务：
+Orbit 前端在 `site/orbit.html`，数据接口 `/api/draws`、`/api/audit`、`/api/meta`、`/api/status`
+由 worker + Postgres 提供。详见 `orbit/MERGE.md` 与 `docs/orbit-merge.md`。
