@@ -1,0 +1,182 @@
+{
+  "N": 2200,
+  "WARMUP": 400,
+  "tested": 1800,
+  "algorithms": {
+    "meta_ensemble_pro": {
+      "name": "星云融合Pro",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "bayes_lowpair": {
+      "name": "贝叶斯择杀",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "structural": {
+      "name": "结构先验",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "double_group": {
+      "name": "双子星",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "multi_dim_score": {
+      "name": "多维星谱",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "chase_0_27": {
+      "name": "极值追星",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "fusion_vote": {
+      "name": "星系融合",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "shuying_v1": {
+      "name": "星轨·天璇",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "shuying_v2": {
+      "name": "星轨·天枢",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "module1": {
+      "name": "逆行星",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "module2": {
+      "name": "轨道捕手",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "module3": {
+      "name": "冷热星探",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "module4": {
+      "name": "引力锚点",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "module5": {
+      "name": "超新星",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "jingpai": {
+      "name": "北辰派",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "fengpai": {
+      "name": "流星派",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "tongpai": {
+      "name": "银河派",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "qisha": {
+      "name": "奇点杀",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "yisha": {
+      "name": "异轨杀",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "shisha": {
+      "name": "势能杀",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "modchain": {
+      "name": "星链法",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "wuji": {
+      "name": "无垠算法",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "meta_ensemble": {
+      "name": "星云融合",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "value_invest": {
+      "name": "低估回补",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    },
+    "mean_reversion": {
+      "name": "均值回归",
+      "hits": 1387,
+      "total": 1800,
+      "skipped": 0,
+      "rate": 77.06
+    }
+  }
+}
