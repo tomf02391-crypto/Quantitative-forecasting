@@ -6,7 +6,7 @@
   "description": "PC28 Quant Workbench — GitHub Pages 静态工作台 + Altare 常驻 Telegram 推送 worker",
   "scripts": {
     "start": "node worker.js",
-    "test": "node xingshu/test/algorithms.test.js && node xingshu/test/services.test.js"
+    "test": "node xingshu/test/algorithms.test.js && node xingshu/test/services.test.js && node xingshu/test/audit.test.js"
   },
   "engines": {
     "node": ">=20"
