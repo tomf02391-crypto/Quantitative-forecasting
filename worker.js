@@ -9,7 +9,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { PushMonitor } from "./alert.js";
 import { fetchDrawsHelp, fetchDrawsYu28, arbitrate, continuityCheck } from "./collector.js";
-import { upsertDraws, syncLedger, dbStats } from "./store.js";
+import { upsertDraws, syncLedger, dbStats, getDraws, auditDraws, probabilityTable } from "./store.js";
 
 const POLL_MS = Number(process.env.POLL_SECONDS || 10) * 1000;
 const STATE_FILE = path.join(process.cwd(), "site", ".notify_state.json");
@@ -134,6 +134,19 @@ http.createServer(async (req, res) => {
     res.writeHead(200, cors);
     res.end(JSON.stringify({ ok: true, lastPeriod: monitor.lastPeriod, paused: monitor.paused,
       alerted: monitor.alerted, lastNotifyAt, config, ledger: ledgerSummary, db }));
+  } else if (req.url.startsWith("/api/draws")) {
+    const u = new URL(req.url, "http://x");
+    const draws = await getDraws(Number(u.searchParams.get("limit") || 0), u.searchParams.get("since"));
+    res.writeHead(200, cors);
+    res.end(JSON.stringify({ count: draws.length, draws }));
+  } else if (req.url === "/api/audit") {
+    res.writeHead(200, cors);
+    res.end(JSON.stringify(auditDraws(await getDraws(0))));
+  } else if (req.url === "/api/meta") {
+    res.writeHead(200, cors);
+    res.end(JSON.stringify({ service: "xingshu-orbit-datahub", version: "8.0-merged",
+      endpoints: ["/api/draws?limit=N&since=NBR", "/api/audit", "/api/status", "/health"],
+      probability: probabilityTable() }));
   } else { res.writeHead(404, cors); res.end(JSON.stringify({ ok: false })); }
 }).listen(port, "0.0.0.0", () => console.log(`[worker] health on :${port}`));
 

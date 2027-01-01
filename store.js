@@ -67,3 +67,61 @@ export async function dbStats() {
             (SELECT count(*) FROM ledger_entries) AS ledger`);
   return r.rows[0];
 }
+
+// ---- Orbit v8 数据服务接口（合并自 xingshu-mail server.py 语义，Node/Postgres 实现）----
+export function probabilityTable() {
+  const sums = {}, combos = { "小单": 0, "小双": 0, "大单": 0, "大双": 0 };
+  for (let a = 0; a < 10; a++) for (let b = 0; b < 10; b++) for (let c = 0; c < 10; c++) {
+    const s = a + b + c;
+    sums[s] = (sums[s] || 0) + 1;
+    combos[(s >= 14 ? "大" : "小") + (s % 2 ? "单" : "双")]++;
+  }
+  const pct = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v / 1000]));
+  return { sums: pct(sums), combos: pct(combos) };
+}
+
+export function auditDraws(draws) {
+  const sorted = [...draws].sort((x, y) => Number(x.nbr) - Number(y.nbr));
+  const missing = [];
+  for (let i = 1; i < sorted.length; i++) {
+    for (let n = Number(sorted[i - 1].nbr) + 1; n < Number(sorted[i].nbr); n++) missing.push(n);
+  }
+  let sumErrors = 0, comboErrors = 0;
+  const sumCounts = {};
+  for (const d of sorted) {
+    const s = d.nums.reduce((a, b) => a + b, 0);
+    if (s !== d.sum) sumErrors++;
+    const combo = (s >= 14 ? "大" : "小") + (s % 2 ? "单" : "双");
+    if (combo !== d.combo) comboErrors++;
+    sumCounts[s] = (sumCounts[s] || 0) + 1;
+  }
+  const table = probabilityTable().sums;
+  let chi2 = 0;
+  if (sorted.length) {
+    for (let s = 0; s <= 27; s++) {
+      const exp = table[s] * sorted.length;
+      const obs = sumCounts[s] || 0;
+      if (exp > 0) chi2 += (obs - exp) ** 2 / exp;
+    }
+  }
+  return {
+    count: sorted.length,
+    first: sorted[0]?.nbr ?? null, last: sorted[sorted.length - 1]?.nbr ?? null,
+    missingCount: missing.length, missing: missing.slice(0, 100),
+    sumErrors, comboErrors,
+    chi2: Math.round(chi2 * 100) / 100, chi2CriticalDf27: 40.1,
+    distributionOk: sorted.length < 100 ? null : chi2 < 40.1,
+  };
+}
+
+export async function getDraws(limit = 0, since = null) {
+  const p = await getPool(); if (!p) return [];
+  const params = [];
+  let sql = "SELECT nbr,nums,sum,combo,draw_time AS time,status,source FROM draws";
+  if (since) { params.push(since); sql += ` WHERE nbr > $${params.length}`; }
+  sql += " ORDER BY nbr DESC";
+  if (limit > 0) { params.push(Math.min(limit, 5000)); sql += ` LIMIT $${params.length}`; }
+  else sql += " LIMIT 5000";
+  const r = await p.query(sql, params);
+  return r.rows.reverse().map(d => ({ ...d, nbr: String(d.nbr) }));
+}

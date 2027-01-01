@@ -48,3 +48,17 @@ mon2.observe("推送已暂停");
 t += 60 * 60 * 1000;
 assert.equal(mon2.check(), null); // 主动暂停不告警
 console.log("P0 TESTS PASSED");
+
+// ---- Orbit 合并：概率表与审计 ----
+const { probabilityTable, auditDraws } = await import("./store.js");
+const pt = probabilityTable();
+assert.ok(Math.abs(pt.combos["大单"] - 0.231) < 1e-9);
+assert.ok(Math.abs(pt.combos["小单"] - 0.269) < 1e-9);
+const audit = auditDraws([
+  { nbr: "1", nums: [1, 2, 3], sum: 6, combo: "小双" },
+  { nbr: "3", nums: [9, 9, 9], sum: 27, combo: "大单" },
+  { nbr: "4", nums: [0, 0, 1], sum: 5, combo: "小单" },
+]);
+assert.equal(audit.missingCount, 1);
+assert.equal(audit.sumErrors, 1);
+console.log("ORBIT MERGE TESTS PASSED");
