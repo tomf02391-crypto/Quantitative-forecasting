@@ -1,0 +1,87 @@
+// worker.js — Telegram 实时推送常驻进程（部署在 Altare App Hosting）
+// 每 POLL_SECONDS 秒跑一次 notify.js 单次检查：官方 predictionNext 一变就立刻推送。
+// 不要改回 GitHub schedule 触发：cron 最短 5 分钟且经常延迟/丢弃，开奖周期只有 3.5 分钟。
+// 去重状态/推送配置：有 Altare KV（KV_URL/KV_NAMESPACE/KV_TOKEN）时存 KV，
+// 重新部署不重推、不丢 /set 配置；没有 KV 时退回本地文件（重新部署可能重推当前期一次）。
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { spawn } from "node:child_process";
+
+const POLL_MS = Number(process.env.POLL_SECONDS || 10) * 1000;
+const STATE_FILE = path.join(process.cwd(), "site", ".notify_state.json");
+const CONFIG_FILE = path.join(process.cwd(), "push_config.json");
+const KV = process.env.KV_URL && process.env.KV_NAMESPACE && process.env.KV_TOKEN
+  ? { url: process.env.KV_URL.replace(/\/$/, ""), ns: process.env.KV_NAMESPACE, token: process.env.KV_TOKEN }
+  : null;
+
+let lastNotifyAt = null, lastResult = "starting", running = false;
+
+async function kvGet(key) {
+  const r = await fetch(`${KV.url}/v1/ns/${KV.ns}/values/${encodeURIComponent(key)}`, {
+    headers: { Authorization: `Bearer ${KV.token}` }, signal: AbortSignal.timeout(5000),
+  });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`KV get ${key} HTTP ${r.status}`);
+  return r.text();
+}
+async function kvPut(key, value) {
+  const r = await fetch(`${KV.url}/v1/ns/${KV.ns}/values/${encodeURIComponent(key)}`, {
+    method: "PUT", headers: { Authorization: `Bearer ${KV.token}` },
+    body: value, signal: AbortSignal.timeout(5000),
+  });
+  if (!r.ok) throw new Error(`KV put ${key} HTTP ${r.status}`);
+}
+
+// 启动时从 KV 恢复状态/配置到本地文件，notify.js 无需感知 KV
+async function hydrate() {
+  if (!KV) { console.log("[worker] no KV configured, using local state files"); return; }
+  try {
+    const [state, config] = await Promise.all([kvGet("notify_state"), kvGet("push_config")]);
+    if (state) fs.writeFileSync(STATE_FILE, state);
+    if (config) fs.writeFileSync(CONFIG_FILE, config);
+    console.log(`[worker] state restored from KV (state=${!!state} config=${!!config})`);
+  } catch (e) { console.warn("[worker] KV restore failed, using local files:", e.message); }
+}
+
+const persisted = new Map();
+async function persist() {
+  if (!KV) return;
+  for (const [key, file] of [["notify_state", STATE_FILE], ["push_config", CONFIG_FILE]]) {
+    try {
+      const value = fs.readFileSync(file, "utf8");
+      if (persisted.get(key) === value) continue;
+      await kvPut(key, value);
+      persisted.set(key, value);
+    } catch (e) { console.warn(`[worker] KV persist ${key} failed:`, e.message); }
+  }
+}
+
+function runNotify() {
+  if (running) return;
+  running = true;
+  const child = spawn(process.execPath, ["notify.js"], { stdio: "inherit" });
+  const killer = setTimeout(() => child.kill("SIGKILL"), 60000);
+  child.on("exit", async (code) => {
+    clearTimeout(killer);
+    running = false;
+    lastNotifyAt = new Date().toISOString();
+    lastResult = code === 0 ? "ok" : `exit ${code}`;
+    await persist();
+  });
+  child.on("error", (e) => { clearTimeout(killer); running = false; lastResult = e.message; });
+}
+
+// 健康检查端点（Altare web 进程需要监听 $PORT；也方便外部探活）
+const port = Number(process.env.PORT || 8080);
+http.createServer((req, res) => {
+  if (req.url === "/health" || req.url === "/") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ ok: true, worker: "telegram-notify", lastNotifyAt, lastResult, kv: !!KV }));
+  } else { res.writeHead(404); res.end(); }
+}).listen(port, "0.0.0.0", () => console.log(`[worker] health on :${port}`));
+
+await hydrate();
+console.log(`[worker] polling every ${POLL_MS / 1000}s`);
+runNotify();
+setInterval(runNotify, POLL_MS);
