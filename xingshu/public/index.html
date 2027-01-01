@@ -113,6 +113,22 @@ label{color:var(--mut);font-size:12.5px;display:flex;flex-direction:column;gap:6
 .scrollhint{display:none;color:var(--dim);font-size:11.5px;margin-top:8px}
 canvas{width:100%;height:220px;display:block}
 footer{color:var(--dim);font-size:12px;padding:26px 6px;line-height:1.9;text-align:center}
+.hist-rate{font-size:19px;font-weight:800;color:var(--grn);letter-spacing:-.3px}
+.rank{display:inline-flex;width:26px;height:26px;border-radius:50%;align-items:center;justify-content:center;
+  background:var(--glass2);border:1px solid var(--line2);font-family:var(--mono);font-size:12.5px;color:var(--mut)}
+.rank.top{background:linear-gradient(135deg,var(--grn),var(--grn2));color:#06130b;font-weight:800;border-color:transparent}
+tr.base-row td{background:rgba(245,181,68,.09)}
+.base-badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:750;
+  background:linear-gradient(135deg,#fcd34d,var(--amber));color:#2b1a02;margin-left:8px;vertical-align:2px}
+.hist-algo{color:var(--dim);font-size:11.5px;margin-top:3px;font-family:var(--mono)}
+.hist-algo b{color:var(--grn);font-weight:750}
+.mini-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.mini-stat{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:18px;padding:14px 10px;text-align:center;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
+.mini-stat .k{color:var(--mut);font-size:12px;letter-spacing:1px}
+.mini-stat .v{font-size:24px;font-weight:800;color:var(--grn);margin:4px 0 2px;font-family:var(--mono)}
+.mini-stat .n{color:var(--dim);font-size:11.5px;font-family:var(--mono)}
+@media(max-width:900px){.mini-grid{grid-template-columns:repeat(3,1fr)}}
 .algo-desc{color:var(--dim);font-size:12px;white-space:normal;text-align:left;line-height:1.55;min-width:190px}
 @media(max-width:900px){
   header{padding:12px 16px}
@@ -146,7 +162,7 @@ footer{color:var(--dim);font-size:12px;padding:26px 6px;line-height:1.9;text-ali
 <nav id="nav">
   <button data-v="desk" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>决策台</button>
   <button data-v="algo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9L19 19M19 5l-2.1 2.1M7.1 16.9L5 19"/></svg>算法</button>
-  <button data-v="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 6-8"/><path d="M14 6h4v4"/></svg>回测</button>
+  <button data-v="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 6-8"/><path d="M14 6h4v4"/></svg>历史命中</button>
   <button data-v="ledger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14a1 1 0 0 1 1 1v17l-4-2.4L12 21l-4-2.4L4 21V4a1 1 0 0 1 1-1z"/><path d="M8.5 8h7M8.5 12h7"/></svg>账本</button>
   <button data-v="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>数据</button>
   <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/></svg>设置</button>
@@ -214,8 +230,19 @@ footer{color:var(--dim);font-size:12px;padding:26px 6px;line-height:1.9;text-ali
   </div>
 </section>
 
-<!-- 回测 -->
+<!-- 历史命中 -->
 <section class="view" id="v-back">
+  <div class="grid">
+  <div class="card">
+    <h3><span class="ic o"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span>官方四项 / 双轨历史命中 <span class="r" id="hist-official-note">账本实测</span></h3>
+    <div id="hist-official"><div class="empty">加载中…</div></div>
+  </div>
+  <div class="card hero">
+    <h3><span class="ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg></span>历史命中榜 <span class="r">28 算法 · 按杀组命中率排名</span></h3>
+    <div class="sub" id="hist-note" style="margin-bottom:12px">4346 期历史走步（3520885–3525584）· 杀组理论基准 76.9% · 双组理论基准 53.8%</div>
+    <div class="scrollx" id="hist-board"><div class="empty">加载中…</div></div>
+    <div class="scrollhint">← 表格可左右滑动查看全部列 →</div>
+  </div>
   <div class="card">
     <h3><span class="ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg></span>走步回测 <span class="r">浏览器内计算 · 数据 /api/draws</span></h3>
     <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end">
@@ -231,6 +258,7 @@ footer{color:var(--dim);font-size:12px;padding:26px 6px;line-height:1.9;text-ali
     </div>
     <div id="bt-out" style="margin-top:14px"><div class="empty">选策略后运行；杀组命中率与 76.9% 基准对照，样本小勿当优势</div></div>
     <canvas id="bt-chart" width="900" height="220" style="display:none"></canvas>
+  </div>
   </div>
 </section>
 
@@ -414,6 +442,7 @@ function renderStatus(st){
     <tr><td class="l mut">最后检查</td><td>${esc(String(st.lastNotifyAt||"--").replace("T"," ").slice(0,19))}</td></tr></table>`;
   $("sys-mini").innerHTML=sys;$("sys-full").innerHTML=sys;
   renderLedger(led);
+  renderHistOfficial(st);
 }
 function renderLedger(led){
   if(!led||!led.periods){$("ledger-cards").innerHTML='<div class="card"><div class="empty">账本暂无数据</div></div>';return}
@@ -439,6 +468,42 @@ function renderLedger(led){
     <tr><td class="l mut">双轨组率 / 杀或组率</td><td>${pct(ad.pairRate)} / ${pct(ad.killOrPairRate)}</td></tr></table>
     <div class="sub" style="margin-top:8px">模拟口径，未与实际平台规则核对；高波动不等于稳定优势。</div>`;
 }
+/* 历史命中榜（history.json：4346 期走步） */
+function renderHistory(j){
+  const rows=[...(j?.algorithms||[])].sort((a,b)=>(b.killRate??0)-(a.killRate??0));
+  if(!rows.length)throw new Error("empty");
+  S.histById=Object.fromEntries(rows.map(r=>[r.id,r]));
+  const d=j.data||{}, base=j.baselines||{kill:.769,pair:.538};
+  const baseRate=S.histById.structural_baseline?.killRate??base.kill;
+  $("hist-note").textContent=`${d.evaluated??4346} 期历史走步（${d.evalFirstNbr??"3520885"}–${d.lastNbr??"3525584"}）· 杀组理论基准 ${pct(base.kill)} · 双组理论基准 ${pct(base.pair)} · 与基准算法差为相对固定杀大单的实际命中差`;
+  $("hist-board").innerHTML=`<table><tr><th>排名</th><th>算法</th><th>杀组命中率</th><th>杀中 / 期数</th><th>双组命中率</th><th>近2000期杀组</th><th>与基准算法差</th></tr>
+    ${rows.map((r,i)=>{const diff=(r.killRate-baseRate)*100,isBase=r.id==="structural_baseline";
+      return `<tr class="${isBase?"base-row":""}">
+      <td><span class="rank ${i<3?"top":""}">${i+1}</span></td>
+      <td class="l"><b>${esc(r.name)}</b>${isBase?'<span class="base-badge">基准</span>':`<span class="tag">${esc(r.tag||"")}</span>`}</td>
+      <td><span class="hist-rate">${pct(r.killRate)}</span></td>
+      <td class="mut">${r.killHits??"--"} / ${r.n??"--"}</td>
+      <td>${pct(r.pairRate)}</td>
+      <td>${pct(r.recent?.killRate)}</td>
+      <td class="${diff>0.005?"pos":diff<-0.005?"neg":"mut"}">${isBase?"—":sgn(diff)+"pp"}</td></tr>`}).join("")}</table>
+    <div class="sub" style="margin-top:10px">历史走步：每期只用当期之前数据预测。排名高低含随机波动，与基准差在 ±1pp 内基本属噪声，显著性看算法页审核。</div>`;
+  if(S.algo)renderAlgos();
+}
+async function loadHistory(){
+  try{renderHistory(await getJSON("./history.json"))}
+  catch(e){$("hist-board").innerHTML='<div class="empty">历史命中数据（history.json）暂时取不到，稍后刷新再试</div>'}
+}
+function renderHistOfficial(st){
+  const led=st?.ledger||{}, off=led.official||{}, ad=led.astradual||{};
+  const item=(k,o)=>`<div class="mini-stat"><div class="k">${k}</div><div class="v">${pct(o?.rate)}</div><div class="n">${o?.hits??0}/${o?.total??0} 期</div></div>`;
+  $("hist-official-note").textContent=`账本实测 ${led.settledPeriods??"--"} 期（共记录 ${led.periods??"--"} 期）`;
+  $("hist-official").innerHTML=`<div class="mini-grid">
+    ${item("官方杀组",off["杀组"])}${item("官方双组",off["双组"])}${item("官方单双",off["单双"])}${item("官方大小",off["大小"])}
+    <div class="mini-stat"><div class="k">双轨组率</div><div class="v">${pct(ad.pairRate)}</div><div class="n">${ad.pair??0}/${ad.total??0} 期</div></div>
+    <div class="mini-stat"><div class="k">双轨杀或组</div><div class="v">${pct(ad.killOrPairRate)}</div><div class="n">${(ad.pair??0)+(ad.kill??0)}/${ad.total??0} 期</div></div>
+  </div>
+  <div class="sub" style="margin-top:10px">官方/双轨无历史预测存档，以上为账本上线后逐期实测；样本还小，杀组对照理论基准 76.9%、双组 53.8%。</div>`;
+}
 let algoGroup="all";
 document.querySelectorAll("#algo-seg button").forEach(b=>b.onclick=()=>{
   document.querySelectorAll("#algo-seg button").forEach(x=>x.classList.toggle("on",x===b));algoGroup=b.dataset.g;renderAlgos();
@@ -451,7 +516,8 @@ function renderAlgos(){
   const gname={core:"核心",school:"流派",stat:"统计"};
   $("algo-table").innerHTML=`<table><tr><th>算法</th><th>分组</th><th>杀组</th><th>双组</th><th>置信</th><th style="text-align:left">说明</th></tr>
     ${list.map(x=>{const conf=x.confidence==null?null:(x.confidence<=1?x.confidence*100:x.confidence);
-      return `<tr><td class="l"><b>${esc(x.name)}</b><span class="tag">${esc(x.tag||"")}</span></td>
+      const h=S.histById?.[x.id];
+      return `<tr><td class="l"><b>${esc(x.name)}</b><span class="tag">${esc(x.tag||"")}</span>${h?`<div class="hist-algo">历史杀组 <b>${pct(h.killRate)}</b>（n=${h.n}）</div>`:""}</td>
       <td class="mut">${gname[x.group]||x.group}</td><td><span class="kill">杀${esc(x.kill||"--")}</span></td>
       <td><span class="pair">${esc((x.pair||[]).join("+"))}</span></td><td>${conf!=null?num(conf,0)+"%":"--"}</td>
       <td class="algo-desc">${esc(DESC[x.id]||"")}</td></tr>`}).join("")}</table>`;
@@ -572,7 +638,7 @@ async function loadAll(){
   if(!S.forecast)renderForecast(null);
   if(!S.nova)renderNova(null);
 }
-loadAll();setInterval(loadAll,15000);
+loadHistory();loadAll();setInterval(loadAll,15000);
 </script>
 </body>
 </html>
