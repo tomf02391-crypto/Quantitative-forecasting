@@ -60,7 +60,7 @@ export function createRouter(state) {
           const { runAudit } = await import("../algorithms/audit.js");
           const now = Date.now();
           if (!globalThis.__auditCache || now - globalThis.__auditCache.at > 3600000)
-            globalThis.__auditCache = { at: now, data: runAudit(await getDraws(3000), { evalPeriods: 1000 }) };
+            globalThis.__auditCache = { at: now, data: runAudit(await getDraws(3000), { window: 100, evalLast: 150 }) };
           return send(200, { ok: true, ...globalThis.__auditCache.data });
         }
         default:
