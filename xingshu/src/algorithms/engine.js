@@ -86,6 +86,7 @@ function hit(market, t) {
   if (market === "pair") { const s = [...t].sort(); return s[0] === s[1] || s[1] === s[2]; }
   if (market === "triple") return t[0] === t[1] && t[1] === t[2];
   if (market === "straight") { const s = [...t].sort((a, b) => a - b); return s[0] + 1 === s[1] && s[1] + 1 === s[2]; }
+  if (market === "extreme") { const sum = t[0] + t[1] + t[2]; return sum === 0 || sum === 27; }
   if (market === "dragon_tiger") return t[0] > t[2];
   if (market === "dragon_tiger_hu") return t[0] < t[2];
   return SETS[market] ? SETS[market].has(t[0] + t[1] + t[2]) : false;
