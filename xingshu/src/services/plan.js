@@ -1,5 +1,5 @@
 // QuantCore 计划服务：用 Postgres 开奖实时计算，替代旧 GitHub 定时构建的静态 plan JSON
-import { buildPlan } from "../algorithms/engine.js";
+import { buildPlan, overview, diagnose } from "../algorithms/engine.js";
 import { getDraws } from "../data/store.js";
 import { config, paths } from "../core/config.js";
 import { retryFetch, readJson } from "../core/http.js";
@@ -22,4 +22,11 @@ export async function currentPlan() {
     if (r.ok) return r.json();
   } catch {}
   return readJson(paths.planLocal, {});
+}
+
+export async function bothPlans() {
+  const draws = await getDraws(3000);
+  const db = Object.fromEntries(draws.map(d => [d.nbr, d]));
+  return { pc28: buildPlan(db, "pc28"), pc28_high: buildPlan(db, "pc28_high"),
+           overview: overview(db), diagnose: diagnose(db), draws: draws.length };
 }
