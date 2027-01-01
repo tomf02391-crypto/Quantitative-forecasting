@@ -135,3 +135,5 @@ await hydrate();
 console.log(`[worker] polling every ${POLL_MS / 1000}s`);
 runNotify();
 setInterval(runNotify, POLL_MS);
+collect();
+setInterval(collect, 60 * 1000);
