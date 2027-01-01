@@ -3,9 +3,7 @@ on:
   push:
     branches: [main]
     paths-ignore:
-      - 'site/api/**'
-      - 'site/db.json'
-      - 'site/index.html'
+      - 'site/**'
   pull_request:
 permissions:
   contents: read
