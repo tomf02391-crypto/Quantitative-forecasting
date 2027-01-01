@@ -105,12 +105,30 @@ function runNotify() {
 
 // 健康检查端点（Altare web 进程需要监听 $PORT；也方便外部探活）
 const port = Number(process.env.PORT || 8080);
-http.createServer((req, res) => {
+http.createServer(async (req, res) => {
+  const cors = { "Access-Control-Allow-Origin": "*", "Content-Type": "application/json" };
   if (req.url === "/health" || req.url === "/") {
-    res.writeHead(200, { "Content-Type": "application/json" });
+    res.writeHead(200, cors);
     res.end(JSON.stringify({ ok: true, worker: "telegram-notify", lastNotifyAt, lastResult, kv: !!KV,
       lastPeriod: monitor.lastPeriod, paused: monitor.paused, alerted: monitor.alerted }));
-  } else { res.writeHead(404); res.end(); }
+  } else if (req.url === "/api/status") {
+    // 只读状态：真实推送配置 + 账本汇总 + 数据层统计（供工作台页面展示，无敏感信息）
+    let config = null, ledgerSummary = null;
+    try { config = JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8")); } catch {}
+    try {
+      const { createLedger } = await import("./ledger.js");
+      const led = createLedger({
+        load: async () => { try { return JSON.parse(fs.readFileSync(LEDGER_FILE, "utf8")); } catch { return { version: 1, entries: [] }; } },
+        save: async () => {},
+      });
+      ledgerSummary = await led.summary();
+    } catch {}
+    let db = null;
+    try { db = await dbStats(); } catch {}
+    res.writeHead(200, cors);
+    res.end(JSON.stringify({ ok: true, lastPeriod: monitor.lastPeriod, paused: monitor.paused,
+      alerted: monitor.alerted, lastNotifyAt, config, ledger: ledgerSummary, db }));
+  } else { res.writeHead(404, cors); res.end(JSON.stringify({ ok: false })); }
 }).listen(port, "0.0.0.0", () => console.log(`[worker] health on :${port}`));
 
 async function collect() {
