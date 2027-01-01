@@ -11,7 +11,7 @@
 | 线上工作台 | https://pc28yc.cc.cd/ |
 | GitHub 仓库 | `tomf02391-crypto/Quantitative-forecasting`（public，main 分支） |
 | GitHub Pages | workflow 部署，自定义域 `pc28yc.cc.cd`，强制 HTTPS |
-| Bot | `@XingshusfBot`（星枢预测 · PC28 决策台，chat_id `7838074907`） |
+| Bot | `@XingshusfBot`（星枢预测 · PC28 决策台，chat_id 见 Altare 环境变量 TG_CHAT_ID） |
 | 算法名 | 星枢双轨算法 AstraDual；QuantCore v2.0 |
 | 数据源 | `yu28.org`（需 Key）+ `pc28.help`（免 Key、CORS） |
 

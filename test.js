@@ -18,3 +18,33 @@ assert.ok(Array.isArray(plan.picks) && plan.picks.length <= 3);
 assert.equal(diagnose(db).count, 1200);
 assert.ok(overview(db).chi2 > 0);
 console.log("ALL TESTS PASSED");
+
+// ---- P0: Bot 指令鉴权 ----
+const { isOwnerCommand } = await import("./notify.js");
+const owner = "111";
+assert.equal(isOwnerCommand({ message: { chat: { id: 111 }, from: { id: 111 }, text: "/off" } }, owner), true);
+assert.equal(isOwnerCommand({ message: { chat: { id: 222 }, from: { id: 222 }, text: "/off" } }, owner), false);
+assert.equal(isOwnerCommand({ message: { chat: { id: 111 }, from: { id: 222 }, text: "/off" } }, owner), false);
+assert.equal(isOwnerCommand({ channel_post: { chat: { id: 111 }, text: "/off" } }, owner), false);
+assert.equal(isOwnerCommand({ message: { chat: { id: 111 }, from: { id: 111 } } }, ""), false);
+
+// ---- P0: 漏推自检 ----
+const { PushMonitor } = await import("./alert.js");
+let t = 0;
+const mon = new PushMonitor({ staleMs: 8 * 60 * 1000, now: () => t });
+assert.equal(mon.observe("已静默播报 100"), null);
+t += 3.5 * 60 * 1000;
+assert.equal(mon.observe("预测未更新 100"), null);
+t += 3.5 * 60 * 1000;
+assert.equal(mon.observe("已静默播报 101"), null);
+t += 9 * 60 * 1000;
+const stale = mon.observe("预测未更新 101");
+assert.equal(stale.type, "stale");
+assert.equal(mon.observe("预测未更新 101"), null); // 只告警一次
+const rec = mon.observe("已静默播报 105");
+assert.equal(rec.type, "recovered");
+const mon2 = new PushMonitor({ staleMs: 1000, now: () => t });
+mon2.observe("推送已暂停");
+t += 60 * 60 * 1000;
+assert.equal(mon2.check(), null); // 主动暂停不告警
+console.log("P0 TESTS PASSED");

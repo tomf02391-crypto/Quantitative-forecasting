@@ -7,6 +7,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
+import { PushMonitor } from "./alert.js";
 
 const POLL_MS = Number(process.env.POLL_SECONDS || 10) * 1000;
 const STATE_FILE = path.join(process.cwd(), "site", ".notify_state.json");
@@ -16,6 +17,30 @@ const KV = process.env.KV_URL && process.env.KV_NAMESPACE && process.env.KV_TOKE
   : null;
 
 let lastNotifyAt = null, lastResult = "starting", running = false;
+const monitor = new PushMonitor();
+
+async function sendAlert(text) {
+  const token = process.env.TG_BOT_TOKEN, chat = process.env.TG_CHAT_ID;
+  if (!token || !chat) return;
+  try {
+    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: chat, text }),
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch (e) { console.warn("[worker] alert send failed:", e.message); }
+}
+
+async function handleMonitorEvent(ev) {
+  if (!ev) return;
+  if (ev.type === "stale") {
+    console.warn(`[worker] STALE: no new period for ${ev.staleMinutes}m (last=${ev.period})`);
+    await sendAlert(`⚠️ 星枢推送自检：已 ${ev.staleMinutes} 分钟没有新期号播报（最后一期 ${ev.period ?? "未知"}），worker 或数据源可能异常，请检查 Altare 日志。`);
+  } else if (ev.type === "recovered") {
+    console.log(`[worker] recovered at period ${ev.period}`);
+    await sendAlert(`✅ 星枢推送已恢复：第 ${ev.period} 期已播报。`);
+  }
+}
 
 async function kvGet(key) {
   const r = await fetch(`${KV.url}/v1/ns/${KV.ns}/values/${encodeURIComponent(key)}`, {
@@ -60,13 +85,17 @@ async function persist() {
 function runNotify() {
   if (running) return;
   running = true;
-  const child = spawn(process.execPath, ["notify.js"], { stdio: "inherit" });
+  const child = spawn(process.execPath, ["notify.js"], { stdio: ["ignore", "pipe", "pipe"] });
+  let out = "";
+  child.stdout.on("data", (d) => { process.stdout.write(d); out += d; });
+  child.stderr.on("data", (d) => { process.stderr.write(d); out += d; });
   const killer = setTimeout(() => child.kill("SIGKILL"), 60000);
   child.on("exit", async (code) => {
     clearTimeout(killer);
     running = false;
     lastNotifyAt = new Date().toISOString();
     lastResult = code === 0 ? "ok" : `exit ${code}`;
+    await handleMonitorEvent(monitor.observe(out));
     await persist();
   });
   child.on("error", (e) => { clearTimeout(killer); running = false; lastResult = e.message; });
@@ -77,7 +106,8 @@ const port = Number(process.env.PORT || 8080);
 http.createServer((req, res) => {
   if (req.url === "/health" || req.url === "/") {
     res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ ok: true, worker: "telegram-notify", lastNotifyAt, lastResult, kv: !!KV }));
+    res.end(JSON.stringify({ ok: true, worker: "telegram-notify", lastNotifyAt, lastResult, kv: !!KV,
+      lastPeriod: monitor.lastPeriod, paused: monitor.paused, alerted: monitor.alerted }));
   } else { res.writeHead(404); res.end(); }
 }).listen(port, "0.0.0.0", () => console.log(`[worker] health on :${port}`));
 

@@ -22,7 +22,8 @@ const HELP = "https://pc28.help/api";
 const VALID = ["official", "astradual", "quantcore"];
 const DEFAULT_CFG = { official: true, astradual: true, quantcore: true, enabled: true };
 
-if (!TOKEN) { console.log("TG_BOT_TOKEN 未配置，跳过推送"); process.exit(0); }
+const IS_MAIN = process.argv[1] && process.argv[1].endsWith("notify.js");
+if (!TOKEN && IS_MAIN) { console.log("TG_BOT_TOKEN 未配置，跳过推送"); process.exit(0); }
 
 async function retryFetch(url, opt = {}, tries = 3) {
   for (let i = 0; i < tries; i++) {
@@ -46,8 +47,17 @@ async function help(p) {
 function readJson(p, fallback) { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return fallback; } }
 function escHtml(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
+// 指令鉴权：只认机主本人（TG_CHAT_ID）的私聊指令，其余一律忽略。
+// 否则任何人私聊 Bot 发 /off 都能关停推送。
+export function isOwnerCommand(update, ownerChatId) {
+  const msg = update && update.message;
+  if (!msg || !ownerChatId) return false;
+  return String(msg.chat && msg.chat.id) === String(ownerChatId)
+      && String(msg.from && msg.from.id) === String(ownerChatId);
+}
+
 // 静默读取并执行指令，不发送任何回复
-async function applyCommands(st) {
+async function applyCommands(st, ownerChatId) {
   const j = await retryFetch(`https://api.telegram.org/bot${TOKEN}/getUpdates?offset=${st.last_update || 0}&limit=30`);
   const d = await j.json();
   if (!d.ok || !d.result || !d.result.length) return st;
@@ -55,7 +65,8 @@ async function applyCommands(st) {
   let last = st.last_update || 0;
   for (const u of d.result) {
     last = u.update_id + 1;
-    const txt = String((u.message || u.channel_post || {}).text || "").trim();
+    if (!isOwnerCommand(u, ownerChatId)) continue;
+    const txt = String((u.message || {}).text || "").trim();
     if (!txt.startsWith("/")) continue;
     const [cmd, arg] = txt.split(/\s+/);
     if (cmd === "/set" && arg) {
@@ -109,7 +120,7 @@ async function main() {
   let st = readJson(STATE, {});
   const chat = st.chat_id || process.env.TG_CHAT_ID;
   if (!chat) { console.log("无 chat_id"); return; }
-  st = await applyCommands(st);
+  st = await applyCommands(st, chat);
   st.chat_id = chat;
   const cfg = readJson(CONFIG, { ...DEFAULT_CFG });
   if (cfg.enabled === false) { fs.writeFileSync(STATE, JSON.stringify(st)); console.log("推送已暂停"); return; }
@@ -136,4 +147,7 @@ async function main() {
   st.pred_key = predKey; st.pred_nbr = predNbr; st.at = new Date().toISOString();
   fs.writeFileSync(STATE, JSON.stringify(st));
 }
-main().catch((e) => { console.error(e.message); process.exit(1); });
+import { pathToFileURL } from "node:url";
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((e) => { console.error(e.message); process.exit(1); });
+}
