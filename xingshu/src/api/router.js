@@ -4,6 +4,9 @@ import { readJson } from "../core/http.js";
 import { getDraws, auditDraws, probabilityTable, dbStats } from "../data/store.js";
 import { predictAll } from "../algorithms/registry.js";
 import { ledger } from "../services/broadcast.js";
+import { bothPlans } from "../services/plan.js";
+import { fetchForecast } from "../algorithms/forecast.js";
+import { novaReport, sgReport } from "../algorithms/nova.js";
 
 let algoCache = null;
 
@@ -42,6 +45,23 @@ export function createRouter(state) {
           if (!algoCache || now - algoCache.at > 60000)
             algoCache = { at: now, data: await predictAll(await getDraws(500)) };
           return send(200, { ok: true, ...algoCache.data });
+        }
+        case "/api/plan":
+          return send(200, { ok: true, ...(await bothPlans()) });
+        case "/api/forecast":
+          return send(200, { ok: true, ...(await fetchForecast(10)) });
+        case "/api/nova": {
+          const draws = await getDraws(3000);
+          const rows = [...draws].reverse().map(d => ({ ...d, combination: d.combo }));
+          return send(200, { ok: true, nql: novaReport(rows, rows.slice(0, 60)),
+                             sg3: sgReport(rows, rows.slice(0, 60), null, null) });
+        }
+        case "/api/audit-algorithms": {
+          const { runAudit } = await import("../algorithms/audit.js");
+          const now = Date.now();
+          if (!globalThis.__auditCache || now - globalThis.__auditCache.at > 3600000)
+            globalThis.__auditCache = { at: now, data: runAudit(await getDraws(3000), { evalPeriods: 1000 }) };
+          return send(200, { ok: true, ...globalThis.__auditCache.data });
         }
         default:
           return send(404, { ok: false });
