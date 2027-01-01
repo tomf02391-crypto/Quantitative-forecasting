@@ -1,1 +1,0 @@
-web: node worker.js
