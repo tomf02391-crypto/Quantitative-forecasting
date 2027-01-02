@@ -5,6 +5,7 @@ import { config } from "./core/config.js";
 import { hydrate, persist } from "./core/kv.js";
 import { broadcastOnce } from "./services/broadcast.js";
 import { collectOnce } from "./services/collect.js";
+import { recentHits } from "./services/hits.js";
 import { sendText, tg } from "./services/telegram.js";
 import { PushMonitor } from "./services/alert.js";
 import { createRouter } from "./api/router.js";
@@ -55,3 +56,6 @@ tick();
 setInterval(tick, config.pollMs);
 collectOnce();
 setInterval(collectOnce, config.collectMs);
+// 真实命中后台预计算：每60秒热缓存，页面秒开且不差期
+recentHits(50).catch(()=>{});
+setInterval(()=>recentHits(50).catch(()=>{}), 60000);
