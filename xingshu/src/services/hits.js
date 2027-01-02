@@ -38,6 +38,7 @@ async function computeHits(limit = 50) {
       } catch {}
     }
     periods.push(row);
+    await new Promise(r => setImmediate(r)); // 让出事件循环，不堵播报
   }
   // 官方/双轨逐期真实命中（账本实测）
   let official = [];
