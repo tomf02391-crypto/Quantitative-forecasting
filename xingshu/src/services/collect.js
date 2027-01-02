@@ -1,9 +1,22 @@
 // 采集服务：双源抓取 → 仲裁 → 落库（Postgres 唯一真相源）
 import { config } from "../core/config.js";
 import { fetchDrawsHelp, fetchDrawsYu28, arbitrate, continuityCheck } from "../data/collector.js";
-import { upsertDraws } from "../data/store.js";
+import { upsertDraws, dbStats } from "../data/store.js";
+import fs from "node:fs";
+let seeded=false;
+async function seedHistory(){
+  if(seeded) return; seeded=true;
+  try{
+    const st=await dbStats();
+    if(Number(st?.draws||0)>=4000) return;
+    const seed=JSON.parse(fs.readFileSync(new URL("../../data/draws-seed.json",import.meta.url),"utf8"));
+    let n=0; for(let i=0;i<seed.length;i+=500) n+=await upsertDraws(seed.slice(i,i+500));
+    console.log(`[collect] seeded history draws: ${n}`);
+  }catch(e){ console.warn("[collect] seed:",e.message); }
+}
 
 export async function collectOnce() {
+  await seedHistory();
   try {
     const helpDraws = await fetchDrawsHelp(20);
     let yuDraws = [];
