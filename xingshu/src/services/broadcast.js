@@ -31,7 +31,7 @@ async function applyCommands(st) {
     if (!isOwnerCommand(u, config.telegram.chatId)) continue;
     const txt = String((u.message || {}).text || "").trim();
     if (!txt.startsWith("/")) continue;
-    const [cmd, arg] = txt.split(/\s+/);
+    const [rawCmd, arg] = txt.split(/\s+/); const cmd = rawCmd.split("@")[0]; console.log("[cmd]", cmd, arg || "");
     if (cmd === "/set" && arg) {
       const keys = arg.split(",").map(s => s.trim()).filter(s => PUSH_KEYS.includes(s));
       if (keys.length) {
@@ -52,6 +52,7 @@ async function applyCommands(st) {
     else if (cmd === "/on") cfg.enabled = true;
   }
   writeJson(paths.pushConfig, cfg);
+  writeJson(paths.state, st);
   return st;
 }
 
