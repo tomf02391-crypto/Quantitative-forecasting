@@ -7,6 +7,8 @@ import { sendText, isOwnerCommand, fetchUpdates } from "./telegram.js";
 import { createLedger } from "./ledger.js";
 import { currentPlan } from "./plan.js";
 import { fetchForecast, ALGO_NAME, ALGO_EN, REPORT_TITLE } from "../algorithms/forecast.js";
+import { predictAll, allAlgorithms } from "../algorithms/registry.js";
+import { getDraws } from "../data/store.js";
 
 const ledger = createLedger({
   load: async () => readJson(paths.ledger, { version: 1, entries: [] }),
@@ -37,6 +39,15 @@ async function applyCommands(st) {
         keys.forEach(k => cfg[k] = true);
         st.pred_key = "";
       }
+    } else if (cmd === "/algo") {
+      const algos = allAlgorithms();
+      if (!arg || arg === "list") {
+        await sendText("🧮 <b>推送算法切换</b>\n当前：" + escHtml(cfg.algoId || "vote") + "\n/algo vote = 28算法投票共识\n/algo off = 关闭算法段\n" + algos.map(a => "/algo " + a.id + " = " + a.name).join("\n"), true);
+      } else {
+        const hit = arg === "vote" || arg === "off" ? arg : algos.find(a => a.id === arg || a.name === arg)?.id;
+        if (hit) { cfg.algoId = hit; st.pred_key = ""; await sendText("✅ 推送算法已切换：" + escHtml(hit === "vote" ? "28算法投票共识" : hit === "off" ? "关闭" : algos.find(a=>a.id===hit).name), true); }
+        else await sendText("没这个算法，发 /algo 看列表", true);
+      }
     } else if (cmd === "/off") cfg.enabled = false;
     else if (cmd === "/on") cfg.enabled = true;
   }
@@ -51,7 +62,35 @@ function planSummary(p) {
     + `\n总敞口 ${p.exposure.toFixed(2)} 元（${p.exposure_pct.toFixed(2)}%）`;
 }
 
-function buildMessage(cfg, pv, f, predNbr, plan) {
+async function algoSection(cfg) {
+  const id = cfg.algoId || "vote";
+  if (id === "off") return null;
+  try {
+    const draws = await getDraws(600);
+    if (draws.length < 50) return null;
+    const all = predictAll(draws);
+    // 近50期真实命中
+    const recent = (algo) => {
+      let hits = 0, streak = 0;
+      for (let i = draws.length - 50; i < draws.length; i++) {
+        const p = algo.predict(draws.slice(Math.max(0, i - 500), i));
+        const hit = p.kill !== draws[i].combo;
+        if (hit) { hits++; streak = streak > 0 ? streak + 1 : 1; } else streak = streak < 0 ? streak - 1 : -1;
+      }
+      return { hits, streak };
+    };
+    if (id === "vote") {
+      const kv = Object.entries(all.killVotes).sort((a,b)=>b[1]-a[1]);
+      return `🧮 <b>28算法投票</b>\n杀组共识 <b>${kv[0][0]}</b>（${kv[0][1]}/28票）· ${kv.map(([k,v])=>k+v).join(" ")}`;
+    }
+    const algo = allAlgorithms().find(a => a.id === id);
+    if (!algo) return null;
+    const p = algo.predict(draws);
+    const r = recent(algo);
+    return `🧮 <b>${escHtml(algo.name)}</b>\n杀 <b>${p.kill}</b> · 双组 <b>${p.pair.join("+")}</b>\n近50期真实命中 ${r.hits}/50 · ${r.streak>0?"连中"+r.streak:"连错"+(-r.streak)}`;
+  } catch (e) { console.warn("[broadcast] algo:", e.message); return null; }
+}
+function buildMessage(cfg, pv, f, predNbr, plan, algoText) {
   const pn = pv.predictionNext || {}, wr = pv.winRate || {};
   const winLine = Object.keys(wr).length ? "近期命中率 " + Object.entries(wr).map(([k, v]) => k + " " + v + "%").join(" · ") : "";
   const parts = [];
@@ -60,6 +99,7 @@ function buildMessage(cfg, pv, f, predNbr, plan) {
     (f.nextLine ? `<b>${escHtml(f.nextLine)}</b>  ← 待开` : "") +
     `\n📊 双轨统计：🀄组 ${f.pairs} · 🀄杀 ${f.kills} · ❌ ${f.misses}`);
   if (cfg.quantcore) parts.push(`📌 <b>QuantCore 下注信号（高倍盘）</b>\n<pre>${escHtml(planSummary(plan))}</pre>`);
+  if (algoText) parts.push(algoText);
   if (!parts.length) return null;
   return `🎯 <b>官方预测播报 · 第 ${predNbr} 期</b>\n<i>${ALGO_NAME} ${ALGO_EN}</i>\n\n`
     + parts.join("\n\n") + `\n\n🌐 <a href="${config.siteUrl}">打开星枢</a>`;
@@ -109,7 +149,7 @@ export async function broadcastOnce() {
   if (st.pred_key === predKey) return done("unchanged", predNbr);
 
   const [f, plan] = await Promise.all([fetchForecast(10), fetchPlan()]);
-  const text = buildMessage(cfg, pv, f, predNbr, plan);
+  const text = buildMessage(cfg, pv, f, predNbr, plan, await algoSection(cfg));
   if (text) { await sendText(text, true); console.log("[broadcast] 已播报 " + predNbr); }
   try {
     await ledger.recordBroadcast({
