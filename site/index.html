@@ -129,6 +129,48 @@ tr.base-row td{background:rgba(245,181,68,.09)}
 .mini-stat .v{font-size:24px;font-weight:800;color:var(--grn);margin:4px 0 2px;font-family:var(--mono)}
 .mini-stat .n{color:var(--dim);font-size:11.5px;font-family:var(--mono)}
 @media(max-width:900px){.mini-grid{grid-template-columns:repeat(3,1fr)}}
+
+/* 真实命中：逐期 ✓✗ 为主视觉 */
+.real-strip{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 22px;
+  background:radial-gradient(520px 220px at 92% -60%,rgba(74,222,128,.22),transparent 62%),linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.035))}
+.real-strip .rs-main{font-size:17px;font-weight:700;line-height:1.5}
+.real-strip .rs-num{font-size:26px;font-weight:850;color:var(--grn);font-family:var(--mono)}
+.real-strip .rs-sep{width:1px;align-self:stretch;background:var(--line2)}
+.mark{display:inline-flex;align-items:center;gap:5px;font-weight:700;white-space:nowrap}
+.mark .sym{display:inline-flex;width:20px;height:20px;border-radius:50%;align-items:center;justify-content:center;font-size:12px;font-weight:900;flex:none}
+.mark.ok{color:var(--grn)}.mark.ok .sym{background:linear-gradient(135deg,var(--grn),var(--grn2));color:#06130b;box-shadow:0 0 12px rgba(74,222,128,.35)}
+.mark.no{color:var(--red)}.mark.no .sym{background:rgba(248,113,113,.16);border:1px solid rgba(248,113,113,.45);color:var(--red)}
+.mark.wait{color:var(--dim)}
+.algo-wall{display:flex;flex-direction:column}
+.aw-row{border-bottom:1px solid rgba(255,255,255,.05)}
+.aw-row:last-child{border-bottom:none}
+.aw-head{display:grid;grid-template-columns:168px 1fr auto;gap:14px;align-items:center;width:100%;
+  background:none;border:none;color:var(--tx);text-align:left;padding:13px 4px;cursor:pointer;border-radius:14px}
+.aw-head:hover{background:rgba(255,255,255,.03)}
+.aw-name{font-weight:700;font-size:14px;line-height:1.35}
+.aw-name .sub{display:block;font-weight:400}
+.dots{display:flex;flex-wrap:wrap;gap:3px;align-content:center}
+.hdot{width:15px;height:15px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+  font-size:9px;font-weight:900;flex:none;line-height:1}
+.hdot.ok{background:linear-gradient(135deg,var(--grn),var(--grn2));color:#06130b}
+.hdot.no{background:rgba(248,113,113,.18);border:1px solid rgba(248,113,113,.5);color:var(--red)}
+.hdot.latest{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px rgba(255,255,255,.75)}
+.aw-meta{text-align:right;white-space:nowrap}
+.aw-count{font-family:var(--mono);font-size:19px;font-weight:850;color:var(--tx)}
+.aw-count small{font-size:11px;color:var(--dim);font-weight:400}
+.streak{display:inline-block;padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:800;margin-top:3px}
+.streak.win{background:linear-gradient(135deg,var(--grn),var(--grn2));color:#06130b}
+.streak.lose{background:rgba(248,113,113,.16);border:1px solid rgba(248,113,113,.45);color:var(--red)}
+.streak.flat{background:var(--glass2);border:1px solid var(--line);color:var(--mut)}
+.aw-detail{display:none;padding:4px 4px 16px}
+.aw-row.open .aw-detail{display:block}
+.aw-detail .scrollx{max-height:420px;overflow-y:auto}
+@media(max-width:900px){
+  .aw-head{grid-template-columns:1fr auto;gap:8px}
+  .aw-head .dots{grid-column:1/-1;order:3}
+  .real-strip{gap:10px}.real-strip .rs-sep{display:none}
+  .hdot{width:14px;height:14px}
+}
 .algo-desc{color:var(--dim);font-size:12px;white-space:normal;text-align:left;line-height:1.55;min-width:190px}
 @media(max-width:900px){
   header{padding:12px 16px}
@@ -162,7 +204,7 @@ tr.base-row td{background:rgba(245,181,68,.09)}
 <nav id="nav">
   <button data-v="desk" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>决策台</button>
   <button data-v="algo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9L19 19M19 5l-2.1 2.1M7.1 16.9L5 19"/></svg>算法</button>
-  <button data-v="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 6-8"/><path d="M14 6h4v4"/></svg>历史命中</button>
+  <button data-v="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 6-8"/><path d="M14 6h4v4"/></svg>真实命中</button>
   <button data-v="ledger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14a1 1 0 0 1 1 1v17l-4-2.4L12 21l-4-2.4L4 21V4a1 1 0 0 1 1-1z"/><path d="M8.5 8h7M8.5 12h7"/></svg>账本</button>
   <button data-v="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>数据</button>
   <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/></svg>设置</button>
@@ -172,6 +214,7 @@ tr.base-row td{background:rgba(245,181,68,.09)}
 <!-- 决策台 -->
 <section class="view on" id="v-desk">
   <div class="grid" style="gap:12px">
+    <div class="card real-strip" id="real-strip"><div class="empty" style="padding:4px 0">上期真实结果加载中…</div></div>
     <div class="card hero">
       <h3><span class="ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span>官方下期预测 <span class="r num" id="pred-nbr">--</span></h3>
       <div class="pred4" id="pred4"><div class="empty" style="grid-column:1/-1">加载中…</div></div>
@@ -230,15 +273,20 @@ tr.base-row td{background:rgba(245,181,68,.09)}
   </div>
 </section>
 
-<!-- 历史命中 -->
+<!-- 真实命中 -->
 <section class="view" id="v-back">
   <div class="grid">
-  <div class="card">
-    <h3><span class="ic o"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span>官方四项 / 双轨历史命中 <span class="r" id="hist-official-note">账本实测</span></h3>
-    <div id="hist-official"><div class="empty">加载中…</div></div>
-  </div>
   <div class="card hero">
-    <h3><span class="ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg></span>历史命中榜 <span class="r">28 算法 · 按杀组命中率排名</span></h3>
+    <h3><span class="ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.5l2.5 2.5 4.5-5.5"/></svg></span>官方逐期真实命中 <span class="r">最近 50 期 · 一期一行 · ✓中 ✗错</span></h3>
+    <div class="scrollx" id="real-official"><div class="empty">加载中…</div></div>
+    <div class="scrollhint">← 表格可左右滑动查看全部列 →</div>
+  </div>
+  <div class="card">
+    <h3><span class="ic v"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="13" r="2"/><circle cx="12" cy="13" r="2"/><circle cx="19" cy="13" r="2"/><circle cx="5" cy="20" r="2"/><circle cx="12" cy="20" r="2"/><circle cx="19" cy="20" r="2"/></svg></span>28 算法真实命中墙 <span class="r">最近 50 期 · 绿✓中 红✗错 · 最新在右 · 点一行看逐期明细</span></h3>
+    <div id="real-wall"><div class="empty">加载中…</div></div>
+  </div>
+  <div class="card">
+    <h3><span class="ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg></span>历史总榜（4346期） <span class="r">28 算法 · 按杀组命中次数排名</span></h3>
     <div class="sub" id="hist-note" style="margin-bottom:12px">4346 期历史走步（3520885–3525584）· 杀组理论基准 76.9% · 双组理论基准 53.8%</div>
     <div class="scrollx" id="hist-board"><div class="empty">加载中…</div></div>
     <div class="scrollhint">← 表格可左右滑动查看全部列 →</div>
@@ -489,11 +537,94 @@ function renderHistory(j){
     <div class="sub" style="margin-top:10px">历史走步：每期只用当期之前数据预测。排名高低含随机波动，与基准差在 ±1pp 内基本属噪声，显著性看算法页审核。</div>`;
   if(S.algo)renderAlgos();
 }
+
+/* 真实命中（/api/hits：逐期 ✓✗，次数为主、百分比只作小字） */
+function markHTML(pred,hit){
+  if(hit==null)return `<span class="mark wait">${esc(pred||"--")} ·</span>`;
+  return `<span class="mark ${hit?"ok":"no"}">${esc(pred||"--")}<span class="sym">${hit?"✓":"✗"}</span></span>`;
+}
+function ballsHTML(nums,sum,combo){
+  return `${(nums||[]).map(n=>`<span class="ball">${esc(n)}</span>`).join("")}<span class="ball sum">${esc(sum??"")}</span> <span class="combo c-${esc(combo||"")}">${esc(combo||"")}</span>`;
+}
+function renderHits(j){
+  const periods=j?.periods||[], algos=j?.algorithms||[], official=j?.official||[];
+  if(!periods.length&&!official.length)throw new Error("empty");
+  /* 决策台顶部：最近一期真实结果条 */
+  const lastOff=official.find(o=>o.settled)||official[0];
+  const lastPer=periods[0];
+  const offHits=lastOff?.hits?Object.values(lastOff.hits).filter(Boolean).length:null;
+  const killVals=lastPer?.kills?Object.values(lastPer.kills):[];
+  const algoHits=killVals.filter(k=>k&&k.hit).length;
+  const act=lastOff?.actual||lastPer||{};
+  $("real-strip").innerHTML=`
+    <div><div class="sub">上期真实结果 · 第 ${esc(lastOff?.nbr||lastPer?.nbr||"--")} 期</div>
+      <div class="rs-main">${ballsHTML(act.nums,act.sum,act.combo)}</div></div>
+    <div class="rs-sep"></div>
+    <div><div class="sub">官方四项中了</div><div><span class="rs-num">${offHits??"--"}</span> <b>/ 4 样</b></div></div>
+    <div class="rs-sep"></div>
+    <div><div class="sub">28 算法杀组中了</div><div><span class="rs-num">${killVals.length?algoHits:"--"}</span> <b>/ ${killVals.length||28} 个</b></div></div>
+    <div style="margin-left:auto" class="sub">逐期明细看「真实命中」页 →</div>`;
+  /* 官方逐期表 */
+  $("real-official").innerHTML=official.length?`<table>
+    <tr><th>期号</th><th style="text-align:left">开奖</th><th>单双</th><th>大小</th><th>双组</th><th>杀组</th><th>双轨</th><th>QuantCore盈亏</th></tr>
+    ${official.map(o=>{
+      const a=o.actual||{}, h=o.hits||{}, off=o.official||{}, ad=o.astradual||{};
+      const cell=k=>o.settled?markHTML(off[k],h[k]):markHTML(off[k],null);
+      const adTxt=ad&&(ad.kill||ad.pair||ad.outcome)
+        ?`杀${esc(ad.kill||"--")} 双${esc(Array.isArray(ad.pair)?ad.pair.join("+"):(ad.pair||"--"))}${ad.outcome?` · <b>${esc(ad.outcome)}</b>`:""}`:"--";
+      const pnl=o.quantcorePnl;
+      return `<tr><td class="num">${esc(o.nbr)}</td>
+        <td class="l">${o.settled?ballsHTML(a.nums,a.sum,a.combo):'<span class="mut">待开</span>'}</td>
+        <td>${cell("单双")}</td><td>${cell("大小")}</td><td>${cell("双组")}</td><td>${cell("杀组")}</td>
+        <td class="l">${adTxt}</td>
+        <td class="${pnl>0?"pos":pnl<0?"neg":"mut"}">${pnl==null?"--":sgn(pnl)}</td></tr>`;
+    }).join("")}</table>`
+    :'<div class="empty">官方逐期数据暂时取不到</div>';
+  /* 28 算法命中墙 */
+  $("real-wall").innerHTML=algos.length?`<div class="algo-wall">${algos.map(a=>{
+    const seq=a.seq||[], total=a.total??seq.length, hits=a.hits??seq.filter(Boolean).length;
+    const streak=a.streak||0;
+    const badge=streak>0?`<span class="streak win">连中 ${streak} 期</span>`
+      :streak<0?`<span class="streak lose">连错 ${-streak} 期</span>`
+      :`<span class="streak flat">—</span>`;
+    const dots=seq.map((v,i)=>`<span class="hdot ${v?"ok":"no"} ${i===seq.length-1?"latest":""}" title="第${i+1}期 ${v?"中":"错"}">${v?"✓":"✗"}</span>`).join("");
+    const detail=periods.map(per=>{
+      const k=per.kills?.[a.id];
+      return `<tr><td class="num">${esc(per.nbr)}</td>
+        <td class="l">${ballsHTML(per.nums,per.sum,per.combo)}</td>
+        <td>${k?`杀 <span class="kill">${esc(k.kill)}</span>`:"--"}</td>
+        <td>${k?markHTML(k.hit?"中":"错",k.hit):"--"}</td></tr>`;
+    }).join("");
+    return `<div class="aw-row">
+      <button class="aw-head" type="button" aria-expanded="false">
+        <span class="aw-name">${esc(a.name||a.id)}<span class="sub">最长连中 ${a.bestStreak??"--"} 期</span></span>
+        <span class="dots">${dots||'<span class="mut">暂无</span>'}</span>
+        <span class="aw-meta"><span class="aw-count">${hits}<small>/${total} 期中</small></span><br>${badge}
+          <span class="sub" style="display:block;margin-top:2px">${total?pct(hits/total,0):""}</span></span>
+      </button>
+      <div class="aw-detail"><div class="scrollx"><table>
+        <tr><th>期号</th><th style="text-align:left">开奖</th><th>它杀什么</th><th>中没中</th></tr>${detail}
+      </table></div></div>
+    </div>`;
+  }).join("")}</div>`
+  :'<div class="empty">算法逐期数据暂时取不到</div>';
+  document.querySelectorAll(".aw-head").forEach(btn=>btn.onclick=()=>{
+    const row=btn.closest(".aw-row"), open=row.classList.toggle("open");
+    btn.setAttribute("aria-expanded",open);
+  });
+}
+function renderHitsFail(){
+  if(S.hits)return;
+  $("real-strip").innerHTML='<div class="empty" style="padding:4px 0">上期真实结果暂时取不到，稍后自动刷新</div>';
+  $("real-official").innerHTML='<div class="empty">官方逐期真实命中暂时取不到，稍后自动刷新</div>';
+  $("real-wall").innerHTML='<div class="empty">28 算法逐期真实命中暂时取不到，稍后自动刷新</div>';
+}
 async function loadHistory(){
   try{renderHistory(await getJSON("./history.json"))}
   catch(e){$("hist-board").innerHTML='<div class="empty">历史命中数据（history.json）暂时取不到，稍后刷新再试</div>'}
 }
 function renderHistOfficial(st){
+  if(!$("hist-official"))return;
   const led=st?.ledger||{}, off=led.official||{}, ad=led.astradual||{};
   const item=(k,o)=>`<div class="mini-stat"><div class="k">${k}</div><div class="v">${pct(o?.rate)}</div><div class="n">${o?.hits??0}/${o?.total??0} 期</div></div>`;
   $("hist-official-note").textContent=`账本实测 ${led.settledPeriods??"--"} 期（共记录 ${led.periods??"--"} 期）`;
@@ -632,11 +763,13 @@ async function loadAll(){
     ["audit",getJSON(API+"/api/audit"),j=>{S.audit=j;renderData()}],
     ["meta",getJSON(API+"/api/meta"),j=>{S.meta=j;renderData()}],
     ["draws",getJSON(API+"/api/draws?limit=500"),j=>{S.draws=j.draws||[];renderData()}],
+    ["hits",getJSON(API+"/api/hits?limit=50"),j=>{S.hits=j;renderHits(j)}],
   ];
   await Promise.allSettled(jobs.map(async([,p,fn])=>{try{fn(await p)}catch(e){}}));
   if(!S.plan)renderPlans(null);
   if(!S.forecast)renderForecast(null);
   if(!S.nova)renderNova(null);
+  if(!S.hits)renderHitsFail();
 }
 loadHistory();loadAll();setInterval(loadAll,15000);
 </script>
