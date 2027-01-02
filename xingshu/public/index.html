@@ -51,7 +51,7 @@
 }
 @media (max-width: 360px) {
   .mobile-brand { font-size:12px; }
-  .top-meta .pill.warn { display:none; }
+  .top-meta .pill.warn { display:flex; padding:5px 7px; font-size:9px; } .top-meta .pill.warn b{font-size:11px;color:var(--orange)}
   .forecast-grid { gap:7px; }
   .forecast-item { padding:10px 8px; }
   .forecast-item strong { font-size:15px; }
@@ -68,6 +68,29 @@
 .algo-row{cursor:pointer;width:100%;text-align:left;font:inherit;color:inherit}
 .mini-table{width:100%;border-collapse:collapse}.mini-table td,.mini-table th{padding:6px 8px;font-size:11px;border-top:1px solid #ffffff09;white-space:nowrap;text-align:left}
 .probrow{display:grid;grid-template-columns:38px 1fr 48px;gap:8px;align-items:center;font-size:11px;margin-top:7px}
+</style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+.hero-countdown{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:13px 16px;border-radius:16px;background:#050a0870;border:1px solid #6ee7a02c}
+.hero-countdown .hc-label{font-size:11px;color:#96a29b}
+.hero-countdown .hc-time{font:750 34px var(--mono);color:var(--green);letter-spacing:1px;line-height:1}
+.algo-switch{display:grid;gap:8px;margin-top:6px}
+.algo-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;background:#ffffff04;border:1px solid #ffffff0d;color:#d8e0dc;transition:.15s}
+.algo-opt:hover{border-color:#6ee7a055}
+.algo-opt.sel{background:#4ade8014;border-color:#6ee7a066;color:#fff}
+.algo-opt:disabled{opacity:.55;cursor:not-allowed}
+.algo-opt .ao-name{font-size:12px;font-weight:600}
+.algo-opt .ao-sub{font-size:10px;color:var(--muted);margin-top:2px}
+.algo-opt .ao-hit{font:11px var(--mono);color:var(--muted);white-space:nowrap}
+.algo-opt .ao-check{color:var(--green);font-weight:700;margin-left:8px}
+.switch:not(:disabled){cursor:pointer}
+.switch:disabled{opacity:.55;cursor:not-allowed}
+.miniapp-note{margin-top:12px;padding:11px 13px;border-radius:12px;background:#f4b75f14;border:1px solid #f4b75f33;color:#f4c987;font-size:11px;line-height:1.7}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(16px);z-index:60;background:#17221d;border:1px solid #6ee7a055;color:#eafff1;padding:11px 18px;border-radius:999px;font-size:12px;box-shadow:0 12px 35px #000a;opacity:0;pointer-events:none;transition:.25s;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%)}
+.vote-algo{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:13px;padding-top:12px;border-top:1px solid #ffffff10;font-size:11px;color:var(--muted)}
+.vote-algo b{color:#fff}
+.vote-algo .btn{padding:6px 12px}
 </style>
 </head>
 <body>
@@ -99,7 +122,7 @@
   <div class="card" id="systemCard"><div class="cardhead"><div class="cardtitle"><span class="iconbox purple">⌁</span>系统运行状态</div><span class="status-tag">运行中</span></div><div class="status-list"><div class="status-row"><span>数据同步</span><b class="ok">正常 · 3.5 分钟周期</b></div><div class="status-row"><span>预测引擎</span><b>28 / 28 在线</b></div><div class="status-row"><span>Telegram 推送</span><b class="ok">连接中</b></div><div class="status-row"><span>最近同步</span><b class="mono">11:54:30</b></div></div></div>
  </div>
  <div class="section card hero" id="heroCard"><div class="cardhead"><div><div class="eyebrow">OFFICIAL FORECAST · NEXT PERIOD</div><div class="cardtitle">官方下期预测 <span class="pill live">加载中</span></div></div><span class="muted" style="font-size:10px">加载中</span></div>
- <div class="forecast-grid"><div class="forecast-item"><span>单双预测</span><strong>单</strong></div><div class="forecast-item"><span>大小预测</span><strong>大</strong></div><div class="forecast-item"><span>双组预测</span><strong>大单 + 大双</strong></div><div class="forecast-item kill"><span>杀组预测</span><strong>小双</strong></div></div><div class="hero-foot"><span>预测生成：11:53:58</span><span>状态：等待开奖验证</span></div></div>
+ <div class="forecast-grid"><div class="forecast-item"><span>单双预测</span><strong>单</strong></div><div class="forecast-item"><span>大小预测</span><strong>大</strong></div><div class="forecast-item"><span>双组预测</span><strong>大单 + 大双</strong></div><div class="forecast-item kill"><span>杀组预测</span><strong>小双</strong></div></div><div class="hero-countdown"><span class="hc-label">距开奖</span><span class="hc-time" id="heroCountdown">--:--</span></div><div class="hero-foot"><span>预测生成：11:53:58</span><span>状态：等待开奖验证</span></div></div>
  <div class="grid g3 threecards" id="threeCards">
   <div class="card"><div class="cardhead"><div class="cardtitle"><span class="iconbox blue">⇄</span>AstraDual 双轨快报</div><span class="muted">01</span></div><div class="mini-value">双轨同向</div><div class="mini-caption">主轨：大单 · 副轨：大双</div><div class="trend"><i style="height:35%"></i><i style="height:52%"></i><i style="height:44%"></i><i style="height:70%"></i><i style="height:58%"></i><i style="height:90%"></i><i style="height:75%"></i><i style="height:100%"></i></div></div>
   <div class="card"><div class="cardhead"><div class="cardtitle"><span class="iconbox purple">N</span>NQL</div><span class="muted">02</span></div><div class="mini-value">偏向大</div><div class="mini-caption">和值区间参考：14–22</div><div class="trend"><i style="height:45%"></i><i style="height:35%"></i><i style="height:60%"></i><i style="height:50%"></i><i style="height:72%"></i><i style="height:82%"></i><i style="height:67%"></i><i style="height:95%"></i></div></div>
@@ -152,6 +175,7 @@
  <div class="setting"><div><strong>推送开奖验证</strong><p>开奖后发送真实命中结果</p></div><button class="switch on" onclick="this.classList.toggle('on')"></button></div>
  <div class="setting"><div><strong>推送详细程度</strong><p>消息内容的展示范围</p></div><select class="select"><option>标准摘要</option><option>完整明细</option><option>仅结果</option></select></div></div>
  <div class="card"><div class="cardhead"><div class="cardtitle"><span class="iconbox purple">⌘</span>数据接口</div><span class="pill live" id="apiPill">已联调</span></div><div class="status-list"><div class="status-row"><span>状态接口</span><b class="mono">/api/status</b></div><div class="status-row"><span>算法接口</span><b class="mono">/api/algorithms</b></div><div class="status-row"><span>命中接口</span><b class="mono">/api/hits?limit=50</b></div><div class="status-row"><span>计划接口</span><b class="mono">/api/plan</b></div><div class="status-row"><span>快报接口</span><b class="mono">/api/forecast · /api/nova</b></div><div class="status-row"><span>历史榜单</span><b class="mono">history.json</b></div></div><div class="hero-foot"><span>API Base</span><span class="mono">pc28-notify.go.altare.global</span></div></div></div>
+ <div class="section card" id="algoSwitchCard"><div class="cardhead"><div class="cardtitle"><span class="iconbox">🧮</span>推送算法切换</div><span class="muted" style="font-size:10px">加载中</span></div></div>
  <div class="section card"><div class="cardhead"><div class="cardtitle"><span class="iconbox orange">ⓘ</span>系统信息</div></div><div class="grid g3"><div><div class="mini-caption">产品版本</div><b>Decision Hub · 1.0</b></div><div><div class="mini-caption">算法规模</div><b>28 个算法</b></div><div><div class="mini-caption">数据刷新周期</div><b>3.5 分钟</b></div></div></div>
 </section>
 </main>
@@ -171,13 +195,42 @@ const esc=s=>String(s??'—').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':
 const pct=(x,d=1)=>x==null?'—':(x*100).toFixed(d)+'%';
 const money=x=>(x>=0?'+':'')+Number(x||0).toFixed(2);
 const S={}; let nextDrawAt=null;
+const TG=(window.Telegram&&window.Telegram.WebApp)||null;
+const INIT_DATA=(TG&&TG.initData)||'';
+if(TG&&INIT_DATA){try{TG.ready();TG.expand();}catch(e){}}
+let toastTimer=null;
+function toast(msg){let t=$('toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t);}
+ t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2600);}
+let pushBusy=false;
+async function postPushConfig(payload,applyLocal,okMsg){
+ if(!INIT_DATA||pushBusy)return; pushBusy=true; renderSettings();
+ try{
+  const r=await fetch(API+'/api/push-config',{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify(Object.assign({initData:INIT_DATA},payload))});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok||d.ok===false)throw new Error(d.error||('HTTP '+r.status));
+  if(S.status){S.status.config=Object.assign({},S.status.config,d.config||{}); if(!d.config&&applyLocal)applyLocal(S.status.config);}
+  toast(okMsg||'已切换，下一期推送生效');
+ }catch(e){toast('切换失败：'+e.message);}
+ pushBusy=false; renderSettings(); renderDashboard();
+}
+function switchAlgo(algoId){postPushConfig({algoId},c=>{c.algoId=algoId;},'已切换，下一期推送生效');}
+function togglePushEnabled(on){postPushConfig({enabled:on},c=>{c.enabled=on;},on?'推送已开启，下一期生效':'推送已暂停，下一期生效');}
+function toggleSection(key,on){const c=(S.status&&S.status.config)||{};
+ const sections={official:!!c.official,astradual:!!c.astradual,quantcore:!!c.quantcore}; sections[key]=on;
+ postPushConfig({sections},cfg=>{cfg[key]=on;},'已更新，下一期推送生效');}
+function algoDisplayName(id){if(id==='vote')return '28算法投票共识';if(id==='off')return '关闭';
+ const a=(S.hits&&S.hits.algorithms||[]).find(x=>x.id===id)||(S.algorithms&&S.algorithms.algorithms||[]).find(x=>x.id===id);
+ return a?a.name:id;}
 function showView(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===id));window.scrollTo({top:0,behavior:'smooth'});}
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
 async function getJSON(url){const c=new AbortController();const t=setTimeout(()=>c.abort(),20000);
  try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json();}finally{clearTimeout(t);}}
 const tick=()=>{if(!nextDrawAt)return;let s=Math.max(0,Math.round((nextDrawAt-Date.now())/1000));
  if(s===0){nextDrawAt+=210000;s=210;}
- $('countdown').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
+ const txt=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+ const cd=$('countdown'); if(cd)cd.textContent=txt;
+ const hc=$('heroCountdown'); if(hc)hc.textContent=txt;};
 setInterval(tick,1000);
 
 function renderTop(){const st=S.status;if(!st)return;
@@ -210,7 +263,8 @@ function renderDashboard(){
    <div class="forecast-item"><span>大小预测</span><strong>${esc(o['大小'])}</strong></div>
    <div class="forecast-item"><span>双组预测</span><strong>${esc(String(o['双组']||'').replace(/[,，]/g,' + '))}</strong></div>
    <div class="forecast-item kill"><span>杀组预测</span><strong>${esc(o['杀组'])}</strong></div></div>
-   <div class="hero-foot"><span>播报 ${new Date(nx.at).toLocaleTimeString('zh-CN',{hour12:false})}</span><span>状态：等待开奖验证</span></div>`;}}
+   <div class="hero-countdown"><span class="hc-label">距开奖 · 第 ${nx.nbr} 期</span><span class="hc-time" id="heroCountdown">--:--</span></div>
+   <div class="hero-foot"><span>播报 ${new Date(nx.at).toLocaleTimeString('zh-CN',{hour12:false})}</span><span>状态：等待开奖验证</span></div>`; tick();}}
  if(st){const L=st.ledger||{};
   $('systemCard').innerHTML=`<div class="cardhead"><div class="cardtitle"><span class="iconbox purple">⌁</span>系统运行状态</div><span class="status-tag">${st.alerted?'异常':'运行中'}</span></div>
   <div class="status-list">
@@ -241,7 +295,8 @@ function renderDashboard(){
   $('voteCard').innerHTML=`<div class="cardhead"><div class="cardtitle"><span class="iconbox">▥</span>28 算法投票 · 杀组分布</div><span class="muted" style="font-size:10px">共 ${tot} 票</span></div>
   <div style="display:flex;align-items:baseline;gap:8px"><strong style="font:700 30px var(--mono)">${kv[0]?.[1]||0}</strong><span class="muted" style="font-size:11px">票 · 杀${kv[0]?.[0]||'—'}</span></div>
   <div class="vote-bar">${kv.map(([k,v],i)=>`<i style="width:${v/tot*100}%;background:${colors[i%4]}"></i>`).join('')}</div>
-  <div class="vote-legend">${kv.map(([k,v])=>`<span><b>杀${k} ${v}</b></span>`).join('')}</div>`;
+  <div class="vote-legend">${kv.map(([k,v])=>`<span><b>杀${k} ${v}</b></span>`).join('')}</div>
+  <div class="vote-algo"><span>当前推送算法 <b>${esc(algoDisplayName((S.status&&S.status.config&&S.status.config.algoId)||'vote'))}</b></span><button class="btn" onclick="showView('settings')">切换</button></div>`;
   $('voteConsensus').innerHTML=`<div class="cardhead"><div class="cardtitle"><span class="iconbox purple">▥</span>投票共识</div></div>
   <div class="metric">${kv.map(x=>x[1]).join(' : ')}</div>
   <div class="vote-bar">${kv.map(([k,v],i)=>`<i style="width:${v/tot*100}%;background:${colors[i%4]}"></i>`).join('')}</div>
@@ -373,17 +428,30 @@ function renderData(){const d=S.draws?.draws;if(!d?.length)return;
  $('sumChart').innerHTML=sums.map((v,i)=>`<i class="bar" title="和值 ${i}：${v} 次" style="height:${Math.max(3,v/mx*100)}%"></i>`).join('');}
 
 function renderSettings(){const st=S.status;if(!st)return;const c=st.config||{};
- const algoName=c.algoId==='vote'?'28算法投票共识':c.algoId==='off'?'关闭':(S.algorithms?.algorithms.find(a=>a.id===c.algoId)?.name||c.algoId);
- const row=(t,p,on)=>`<div class="setting"><div><strong>${t}</strong><p>${p}</p></div><button class="switch ${on?'on':''}" disabled aria-label="${t}"></button></div>`;
- $('pushCfgCard').innerHTML=`<div class="cardhead"><div class="cardtitle"><span class="iconbox">◉</span>推送配置</div><span class="status-tag">真实状态</span></div>
- ${row('启用 Telegram 推送','@XingshusfBot · 每期播报',c.enabled!==false)}
- ${row('官方四项','单双/大小/双组/杀组',c.official)}
- ${row('AstraDual 双轨','双轨快报',c.astradual)}
- ${row('QuantCore 信号','赔率计划（模拟）',c.quantcore)}
- <div class="setting"><div><strong>当前推送算法</strong><p>${esc(algoName)}</p></div><span class="pill live">${esc(c.algoId||'vote')}</span></div>
- <div class="mini-caption" style="margin-top:12px;line-height:1.9">切换方式：在 Telegram 给 @XingshusfBot 发<br>
- <span class="mono">/algo</span> 看列表 · <span class="mono">/algo vote</span> 投票共识 · <span class="mono">/algo 算法id</span> 单个算法 · <span class="mono">/algo off</span> 关闭<br>
- <span class="mono">/set official,astradual,quantcore</span> 切换推送段 · <span class="mono">/off</span> 暂停 · <span class="mono">/on</span> 恢复</div>`;}
+ const cur=c.algoId||'vote';
+ const canEdit=!!INIT_DATA&&!pushBusy;
+ const dis=canEdit?'':'disabled';
+ const row=(t,sub,on,fn)=>`<div class="setting"><div><strong>${t}</strong><p>${sub}</p></div><button class="switch ${on?'on':''}" ${dis} aria-label="${t}" onclick="(${fn})(${on?'false':'true'})"></button></div>`;
+ $('pushCfgCard').innerHTML=`<div class="cardhead"><div class="cardtitle"><span class="iconbox">◉</span>推送配置</div><span class="status-tag">${INIT_DATA?'Mini App 可操作':'只读'}</span></div>
+ ${row('启用 Telegram 推送','@XingshusfBot · 每期播报',c.enabled!==false,'togglePushEnabled')}
+ ${row('官方四项','单双/大小/双组/杀组',c.official,"v=>toggleSection('official',v)")}
+ ${row('AstraDual 双轨','双轨快报',c.astradual,"v=>toggleSection('astradual',v)")}
+ ${row('QuantCore 信号','赔率计划（模拟）',c.quantcore,"v=>toggleSection('quantcore',v)")}
+ <div class="setting"><div><strong>当前推送算法</strong><p>${esc(algoDisplayName(cur))}</p></div><span class="pill live">${esc(cur)}</span></div>
+ ${INIT_DATA?'':'<div class="miniapp-note">在 Telegram 里打开星枢 Mini App 才能切换推送设置，这里只读展示当前状态。</div>'}`;
+ const hits=S.hits?.algorithms||[];
+ const names=S.algorithms?.algorithms||[];
+ const list=hits.length?hits:names.map(a=>({id:a.id,name:a.name,hits:null,total:null}));
+ const opt=(id,name,sub,hitTxt)=>`<button class="algo-opt ${cur===id?'sel':''}" ${dis} onclick="switchAlgo('${id}')">
+   <span><span class="ao-name">${esc(name)}${cur===id?'<span class="ao-check">✓ 当前</span>':''}</span><span class="ao-sub" style="display:block">${esc(sub)}</span></span>
+   <span class="ao-hit">${hitTxt||''}</span></button>`;
+ $('algoSwitchCard').innerHTML=`<div class="cardhead"><div class="cardtitle"><span class="iconbox">🧮</span>推送算法切换</div><span class="muted" style="font-size:10px">${pushBusy?'切换中…':'点选即切换 · 下一期生效'}</span></div>
+ <div class="algo-switch">
+ ${opt('vote','28算法投票共识','28 个算法杀组票数共识','')}
+ ${list.map(a=>opt(a.id,a.name,'单个算法推送杀组/双组',a.hits!=null?('近50期中 '+a.hits+'/'+a.total):'')).join('')}
+ ${opt('off','关闭','推送不带算法段','')}
+ </div>
+ ${INIT_DATA?'':'<div class="miniapp-note">在 Telegram 里打开星枢 Mini App 才能切换算法，这里只读展示当前算法。</div>'}`;}
 
 function renderAll(){renderTop();renderDashboard();renderHits();renderHistory();renderAlgoCards();renderLedger();renderData();renderSettings();}
 
