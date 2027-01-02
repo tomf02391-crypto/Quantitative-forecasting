@@ -12,6 +12,7 @@ import { novaReport, sgReport } from "../algorithms/nova.js";
 import { recentHits } from "../services/hits.js";
 
 let algoCache = null;
+const _c={}; async function cached(key,ms,fn){const n=Date.now();if(_c[key]&&n-_c[key].at<ms)return _c[key].data;const d=await fn();_c[key]={at:n,data:d};return d;}
 
 export function createRouter(state) {
   return async (req, res) => {
@@ -51,14 +52,15 @@ export function createRouter(state) {
           return send(200, { ok: true, ...algoCache.data });
         }
         case "/api/plan":
-          return send(200, { ok: true, ...(await bothPlans()) });
+          return send(200, { ok: true, ...(await cached("plan",60000,bothPlans)) });
         case "/api/forecast":
-          return send(200, { ok: true, ...(await fetchForecast(10)) });
+          return send(200, { ok: true, ...(await cached("forecast",30000,()=>fetchForecast(10))) });
         case "/api/nova": {
-          const draws = await getDraws(3000);
-          const rows = [...draws].reverse().map(d => ({ ...d, combination: d.combo }));
-          return send(200, { ok: true, nql: novaReport(rows, rows.slice(0, 60)),
-                             sg3: sgReport(rows, rows.slice(0, 60), null, null) });
+          return send(200, { ok: true, ...(await cached("nova",60000,async()=>{
+            const draws = await getDraws(3000);
+            const rows = [...draws].reverse().map(d => ({ ...d, combination: d.combo }));
+            return { nql: novaReport(rows, rows.slice(0, 60)), sg3: sgReport(rows, rows.slice(0, 60), null, null) };
+          })) });
         }
         case "/api/audit-algorithms": {
           const { runAudit } = await import("../algorithms/audit.js");
