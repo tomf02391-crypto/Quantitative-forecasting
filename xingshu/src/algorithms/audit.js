@@ -140,10 +140,10 @@ function independentHit(market, t) {
   const sorted = [...t].sort((a, b) => a - b);
   if (market === "pair") return sorted[0] === sorted[1] || sorted[1] === sorted[2];
   if (market === "triple") return t[0] === t[1] && t[1] === t[2];
-  if (market === "straight") return sorted[0] + 1 === sorted[1] && sorted[1] + 1 === sorted[2];
+  if (market === "straight") return ["123","234","345","456","678","789"].includes(sorted.join(""));
   if (market === "dragon_tiger") return t[0] > t[2];
   if (market === "dragon_tiger_hu") return t[0] < t[2];
-  if (market === "extreme") return s === 0 || s === 27;
+  if (market === "extreme") return s <= 5 || s >= 22;
   return SUM_SETS[market] ? SUM_SETS[market](s) : false;
 }
 function independentSettle(game, market, t) {
