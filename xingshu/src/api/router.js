@@ -7,6 +7,7 @@ import { ledger } from "../services/broadcast.js";
 import { bothPlans } from "../services/plan.js";
 import { fetchForecast } from "../algorithms/forecast.js";
 import { novaReport, sgReport } from "../algorithms/nova.js";
+import { recentHits } from "../services/hits.js";
 
 let algoCache = null;
 
@@ -63,6 +64,8 @@ export function createRouter(state) {
             globalThis.__auditCache = { at: now, data: runAudit(await getDraws(3000), { window: 100, evalLast: 150 }) };
           return send(200, { ok: true, ...globalThis.__auditCache.data });
         }
+        case "/api/hits":
+          return send(200, { ok: true, ...(await recentHits(Math.min(100, Number(url.searchParams.get("limit") || 50)))) });
         default:
           return send(404, { ok: false });
       }
