@@ -21,5 +21,5 @@ export const paths = {
   ledger: path.join(config.dataDir, "ledger.json"),
   planLocal: path.join(config.dataDir, "site", "api", "plan_pc28_high.json"),
 };
-export const DEFAULT_PUSH_CONFIG = { official: true, astradual: true, quantcore: true, enabled: true };
+export const DEFAULT_PUSH_CONFIG = { official: true, astradual: true, quantcore: true, enabled: true, algoId: "vote" };
 export const PUSH_KEYS = ["official", "astradual", "quantcore"];
