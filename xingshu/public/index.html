@@ -1,777 +1,410 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#050607">
 <title>星枢预测决策台</title>
-<meta name="description" content="星枢预测决策台 — PC28 官方预测、28 算法矩阵、QuantCore 计划、账本验证与数据审计。基准杀组 76.9% / 双组 53.8%，不构成投注建议。">
 <style>
-:root{
-  --bg:#050607;--glass:rgba(255,255,255,.045);--glass2:rgba(255,255,255,.07);--glass3:rgba(255,255,255,.10);
-  --line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);
-  --tx:#f4f6f5;--mut:#9aa39e;--dim:#626b66;
-  --grn:#6ee7a0;--grn2:#4ade80;--grn-dim:rgba(110,231,160,.14);
-  --red:#f87171;--amber:#f5b544;--violet:#a78bfa;--blue:#60a5fa;
-  --mono:ui-monospace,"SF Mono",Menlo,Consolas,"Roboto Mono",monospace;
-  --sans:-apple-system,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
-  --r:22px;--shadow:0 18px 40px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07);
-}
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--tx);font-family:var(--sans);font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;
-  background-image:radial-gradient(900px 480px at 85% -120px,rgba(74,222,128,.10),transparent 60%),radial-gradient(700px 420px at -10% 0,rgba(96,165,250,.05),transparent 55%)}
-.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
-a{color:var(--grn);text-decoration:none}
-button{font-family:inherit;cursor:pointer}
-/* 顶栏 */
-header{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:14px;padding:14px 22px;
-  background:rgba(5,6,7,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
-.logo{display:flex;align-items:center;gap:11px;font-size:18px;font-weight:700;letter-spacing:.4px;white-space:nowrap}
-.logo .mark{width:34px;height:34px;flex:none}
-.logo span{color:var(--dim);font-weight:500;font-size:11px;letter-spacing:2.5px;margin-left:2px}
-.hstat{margin-left:auto;display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--mut);white-space:nowrap}
-.pill{display:inline-flex;align-items:center;gap:7px;background:var(--glass2);border:1px solid var(--line);
-  border-radius:999px;padding:7px 14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--grn2);box-shadow:0 0 10px rgba(74,222,128,.8)}
-.dot.paused{background:var(--amber);box-shadow:0 0 10px rgba(245,181,68,.7)}
-.dot.alert{background:var(--red);box-shadow:0 0 10px rgba(248,113,113,.8)}
-#countdown{font-family:var(--mono);font-size:15px;color:var(--grn);font-weight:700}
-/* 布局 */
-.wrap{display:flex;max-width:1460px;margin:0 auto;gap:8px;padding:0 14px}
-nav{width:196px;flex:none;padding:18px 8px;position:sticky;top:66px;height:calc(100vh - 66px)}
-nav button{display:flex;width:100%;align-items:center;gap:11px;background:none;border:1px solid transparent;
-  color:var(--mut);font-size:14.5px;padding:12px 16px;text-align:left;border-radius:999px;margin-bottom:4px;transition:.18s}
-nav button svg{width:18px;height:18px;flex:none}
-nav button:hover{color:var(--tx);background:var(--glass)}
-nav button.on{color:#06130b;background:linear-gradient(135deg,var(--grn),var(--grn2));font-weight:700;
-  box-shadow:0 8px 22px rgba(74,222,128,.28)}
-main{flex:1;min-width:0;padding:10px 10px 100px}
-.view{display:none}.view.on{display:block;animation:rise .35s ease}
-@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.grid{display:grid;gap:16px}
-.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
-.card{background:linear-gradient(160deg,var(--glass2),var(--glass));border:1px solid var(--line);
-  border-radius:var(--r);padding:20px 22px;min-width:0;box-shadow:var(--shadow);backdrop-filter:blur(14px)}
-.card h3{font-size:15px;color:var(--tx);font-weight:650;margin-bottom:16px;display:flex;align-items:center;gap:10px}
-.card h3 .r{margin-left:auto;font-weight:400;font-size:12px;color:var(--dim);text-align:right}
-.ic{width:30px;height:30px;flex:none;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;color:#06130b}
-.ic svg{width:16px;height:16px}
-.ic.g{background:linear-gradient(135deg,var(--grn),var(--grn2))}
-.ic.v{background:linear-gradient(135deg,#c4b5fd,var(--violet));color:#1c1033}
-.ic.o{background:linear-gradient(135deg,#fcd34d,var(--amber));color:#2b1a02}
-.ic.b{background:linear-gradient(135deg,#93c5fd,var(--blue));color:#0a1c33}
-.ic.w{background:linear-gradient(135deg,#fff,#c9d1cc)}
-.hero{position:relative;overflow:hidden;padding:26px 28px;
-  background:radial-gradient(560px 300px at 92% -40%,rgba(74,222,128,.20),transparent 62%),linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.035))}
-.hero h3{font-size:16px}
-.big{font-size:34px;font-weight:750;letter-spacing:-.5px;line-height:1.15}
-.sub{color:var(--mut);font-size:12.5px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th{color:var(--dim);font-weight:500;text-align:right;padding:8px 9px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:12px}
-th:first-child,td:first-child{text-align:left}
-td{padding:9px;border-bottom:1px solid rgba(255,255,255,.045);text-align:right;font-family:var(--mono);white-space:nowrap}
-td.l{text-align:left;font-family:var(--sans)}
-tr:last-child td{border-bottom:none}
-tbody tr:hover td{background:rgba(255,255,255,.025)}
-.pos{color:var(--grn)}.neg{color:var(--red)}.gold{color:var(--amber)}.cy{color:var(--grn)}.mut{color:var(--mut)}
-.tag{display:inline-block;padding:2px 9px;background:var(--glass2);border:1px solid var(--line);border-radius:999px;font-size:11.5px;color:var(--mut);margin-left:7px;vertical-align:1px}
-.kill{color:var(--red);font-weight:700}.pair{color:var(--grn);font-weight:650}
-.bar{height:7px;background:rgba(255,255,255,.07);border-radius:99px;overflow:hidden;position:relative;min-width:70px}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--grn2),var(--grn));border-radius:99px}
-.bar .base{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--amber)}
-.vote{display:flex;height:34px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.05);font-size:12.5px;font-weight:650}
-.vote div{display:flex;align-items:center;justify-content:center;color:#06130b;min-width:0;overflow:hidden;white-space:nowrap}
-.ball{display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--glass3);border:1px solid var(--line2);
-  align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;margin-right:4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
-.ball.sum{background:linear-gradient(135deg,var(--grn),var(--grn2));border-color:transparent;color:#06130b;font-weight:750}
-.combo{font-weight:700}.c-大单{color:var(--red)}.c-大双{color:var(--amber)}.c-小单{color:var(--grn)}.c-小双{color:var(--violet)}
-.pred4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
-.pred{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:18px;padding:18px 12px;text-align:center;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
-.pred .k{color:var(--mut);font-size:12.5px;letter-spacing:3px}
-.pred .v{font-size:32px;font-weight:750;margin:6px 0 3px;letter-spacing:1px}
-.pred.hot{background:linear-gradient(160deg,rgba(248,113,113,.16),rgba(248,113,113,.05));border-color:rgba(248,113,113,.35)}
-.pred.hot .v{color:var(--red)}
-pre{font-family:var(--mono);font-size:13px;line-height:1.8;white-space:pre-wrap;word-break:break-all;color:#d8ded9}
-.chips{display:flex;gap:9px;flex-wrap:wrap}
-.chip{border:1px solid var(--line);background:var(--glass);border-radius:999px;padding:7px 15px;font-size:12.5px;color:var(--dim)}
-.chip.on{color:#06130b;background:linear-gradient(135deg,var(--grn),var(--grn2));border-color:transparent;font-weight:700}
-.seg{display:inline-flex;gap:4px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:4px}
-.seg button{background:none;border:none;color:var(--mut);padding:7px 18px;font-size:13px;border-radius:999px;transition:.15s}
-.seg button.on{background:linear-gradient(135deg,var(--grn),var(--grn2));color:#06130b;font-weight:700}
-input,select{background:rgba(255,255,255,.06);border:1px solid var(--line2);border-radius:14px;color:var(--tx);
-  padding:10px 14px;font-family:var(--mono);font-size:13.5px;width:118px;outline:none}
-input:focus,select:focus{border-color:var(--grn2)}
-label{color:var(--mut);font-size:12.5px;display:flex;flex-direction:column;gap:6px}
-.btn{background:linear-gradient(135deg,var(--grn),var(--grn2));border:none;color:#06130b;border-radius:999px;
-  padding:11px 26px;font-size:13.5px;font-weight:750;box-shadow:0 8px 22px rgba(74,222,128,.25)}
-.btn:active{opacity:.75}
-.cmd{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.05)}
-.cmd code{font-family:var(--mono);color:var(--grn);font-size:13.5px;background:var(--grn-dim);padding:4px 12px;border-radius:999px}
-.cmd button{margin-left:auto;background:var(--glass2);border:1px solid var(--line);color:var(--tx);border-radius:999px;padding:6px 16px;font-size:12.5px}
-.empty{color:var(--dim);font-size:13px;padding:20px 0;text-align:center}
-.scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
-.scrollhint{display:none;color:var(--dim);font-size:11.5px;margin-top:8px}
-canvas{width:100%;height:220px;display:block}
-footer{color:var(--dim);font-size:12px;padding:26px 6px;line-height:1.9;text-align:center}
-.hist-rate{font-size:19px;font-weight:800;color:var(--grn);letter-spacing:-.3px}
-.rank{display:inline-flex;width:26px;height:26px;border-radius:50%;align-items:center;justify-content:center;
-  background:var(--glass2);border:1px solid var(--line2);font-family:var(--mono);font-size:12.5px;color:var(--mut)}
-.rank.top{background:linear-gradient(135deg,var(--grn),var(--grn2));color:#06130b;font-weight:800;border-color:transparent}
-tr.base-row td{background:rgba(245,181,68,.09)}
-.base-badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:750;
-  background:linear-gradient(135deg,#fcd34d,var(--amber));color:#2b1a02;margin-left:8px;vertical-align:2px}
-.hist-algo{color:var(--dim);font-size:11.5px;margin-top:3px;font-family:var(--mono)}
-.hist-algo b{color:var(--grn);font-weight:750}
-.mini-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
-.mini-stat{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:18px;padding:14px 10px;text-align:center;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.07)}
-.mini-stat .k{color:var(--mut);font-size:12px;letter-spacing:1px}
-.mini-stat .v{font-size:24px;font-weight:800;color:var(--grn);margin:4px 0 2px;font-family:var(--mono)}
-.mini-stat .n{color:var(--dim);font-size:11.5px;font-family:var(--mono)}
-@media(max-width:900px){.mini-grid{grid-template-columns:repeat(3,1fr)}}
+:root{--bg:#050607;--panel:#101416;--panel2:#151b1d;--panel3:#1b2224;--line:rgba(255,255,255,.075);--muted:#84908c;--text:#f1f6f3;--green:#6ee7a0;--green2:#4ade80;--red:#ff7777;--orange:#f4b75f;--purple:#a78bfa;--blue:#79aaff;--radius:22px;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 76% 2%,rgba(76,130,103,.12),transparent 30%),var(--bg);color:var(--text);font:14px/1.5 Inter,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh}button,input,select{font:inherit}button{cursor:pointer;color:inherit}.app{display:flex;min-height:100vh}.sidebar{width:226px;flex:0 0 226px;padding:24px 15px;border-right:1px solid var(--line);background:rgba(8,11,12,.86);position:sticky;top:0;height:100vh;display:flex;flex-direction:column}.brand{display:flex;align-items:center;gap:11px;padding:4px 9px 30px}.brandmark{width:35px;height:35px;border:1px solid rgba(110,231,160,.5);border-radius:12px;display:grid;place-items:center;color:var(--green);box-shadow:0 0 22px #6ee7a022}.brandmark svg{width:21px}.brand strong{font-size:15px;letter-spacing:.3px}.brand small{display:block;color:var(--muted);font-size:10px;margin-top:1px}.nav-label{font-size:10px;color:#65716c;padding:12px 12px 8px;letter-spacing:1.5px}.nav{display:grid;gap:6px}.nav button{border:0;background:transparent;text-align:left;padding:12px 13px;border-radius:13px;color:#9aa59f;display:flex;align-items:center;gap:12px;transition:.2s}.nav button:hover{background:#ffffff0a;color:#fff}.nav button.active{background:var(--green);color:#07120b;font-weight:700;box-shadow:0 7px 22px #4ade8020}.nav svg{width:17px;height:17px;flex:none}.side-bottom{margin-top:auto;border-top:1px solid var(--line);padding:17px 9px 0;color:#7d8983;font-size:11px}.online-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);margin-right:7px}.main{min-width:0;flex:1;padding:24px clamp(16px,3vw,42px) 60px;max-width:1700px;margin:auto;width:100%}.topbar{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:23px}.mobile-brand{display:none;align-items:center;gap:9px;font-weight:700}.top-meta{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.pill{border:1px solid var(--line);background:#111718;border-radius:999px;padding:8px 12px;color:#b7c1bc;font-size:11px;display:flex;align-items:center;gap:7px;white-space:nowrap}.pill b{font-family:var(--mono);font-weight:600;color:#fff}.pill.live{border-color:#4ade8038;color:var(--green);background:#4ade8010}.pill.warn{color:var(--orange)}.view{display:none;animation:fade .25s ease}.view.active{display:block}@keyframes fade{from{opacity:.5;transform:translateY(4px)}to{opacity:1;transform:none}}.pagehead{display:flex;justify-content:space-between;align-items:end;margin:0 0 18px;gap:12px}.eyebrow{font-size:10px;color:var(--green);letter-spacing:1.8px;text-transform:uppercase;margin-bottom:5px}.pagehead h1{font-size:clamp(22px,3vw,30px);margin:0;letter-spacing:-.8px}.sub{color:var(--muted);font-size:12px;margin-top:5px}.actions{display:flex;gap:8px}.btn{border:1px solid var(--line);background:#171e20;border-radius:12px;padding:9px 13px;color:#c5cfca;font-size:12px}.btn:hover{border-color:#6ee7a055;color:#fff}.btn.primary{background:var(--green);color:#06120a;border-color:transparent;font-weight:700}.grid{display:grid;gap:14px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.dashboard-top{display:grid;grid-template-columns:1.35fr .9fr;gap:14px}.card{background:linear-gradient(145deg,rgba(27,35,36,.92),rgba(14,19,20,.96));border:1px solid var(--line);border-radius:var(--radius);padding:19px;box-shadow:0 12px 35px #0005;min-width:0;position:relative;overflow:hidden}.card:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(130deg,#ffffff05,transparent 38%)}.cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px}.cardtitle{display:flex;align-items:center;gap:10px;font-weight:650;font-size:14px}.iconbox{width:29px;height:29px;border-radius:10px;display:grid;place-items:center;background:#4ade8018;color:var(--green);font-size:13px}.iconbox.purple{background:#a78bfa1c;color:var(--purple)}.iconbox.orange{background:#f4b75f1b;color:var(--orange)}.iconbox.blue{background:#79aaff1b;color:var(--blue)}.muted{color:var(--muted)}.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}.metric{font-size:clamp(31px,4vw,44px);font-weight:750;letter-spacing:-1.6px;line-height:1.1}.metric-label{color:var(--muted);font-size:11px;margin-top:7px}.delta{font-size:11px;color:var(--green);background:#4ade8015;padding:5px 8px;border-radius:8px}.result-card{display:flex;align-items:center;justify-content:space-between;gap:18px}.balls{display:flex;align-items:center;gap:7px;margin-top:13px}.ball{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#28332f,#101714);border:1px solid #ffffff18;font:700 13px var(--mono);box-shadow:inset 0 1px 5px #fff1}.sum{font-size:25px;font-weight:750;margin-left:7px}.shape{font-size:11px;color:var(--green);background:#4ade8014;border:1px solid #4ade8024;border-radius:999px;padding:5px 9px}.hit-summary{display:flex;gap:22px}.hit-summary strong{font:700 27px var(--mono)}.hit-summary small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.hero{background:radial-gradient(ellipse at 88% 15%,#4ade8016,transparent 43%),linear-gradient(145deg,#17221d,#101617 68%);border-color:#6ee7a02c}.hero .cardhead{margin-bottom:20px}.forecast-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.forecast-item{background:#050a0870;border:1px solid #ffffff0d;border-radius:15px;padding:14px 12px}.forecast-item span{font-size:10px;color:#96a29b;display:block;margin-bottom:8px}.forecast-item strong{font-size:clamp(16px,2vw,22px);letter-spacing:-.5px}.forecast-item.kill strong{color:var(--red)}.hero-foot{display:flex;justify-content:space-between;gap:10px;margin-top:17px;padding-top:13px;border-top:1px solid #ffffff10;color:#8f9b94;font-size:10px}.threecards{margin-top:14px}.mini-value{font-size:24px;font-weight:700;letter-spacing:-.7px}.mini-caption{font-size:10px;color:var(--muted);margin-top:4px}.trend{height:42px;margin-top:10px;display:flex;align-items:end;gap:4px}.trend i{display:block;flex:1;border-radius:4px 4px 1px 1px;background:linear-gradient(#6ee7a0aa,#6ee7a015);min-height:5px}.vote-bar{display:flex;height:13px;border-radius:99px;overflow:hidden;background:#252d2e;margin:13px 0 9px}.vote-bar .v1{background:var(--red)}.vote-bar .v2{background:#65716d}.vote-legend{display:flex;justify-content:space-between;gap:8px;font-size:11px}.vote-legend b{color:#fff}.section{margin-top:17px}.section-title{display:flex;justify-content:space-between;align-items:center;margin:0 2px 11px}.section-title h2{font-size:15px;margin:0}.section-title small{font-size:10px;color:var(--muted)}.table-wrap{overflow-x:auto;overscroll-behavior-x:contain;border-radius:14px;scrollbar-color:#46514b #141a1b;scrollbar-width:thin}.table-wrap table{border-collapse:collapse;width:100%;min-width:690px;text-align:left}.table-wrap th{font-size:10px;color:#819089;font-weight:500;padding:11px 12px;background:#0d1213;white-space:nowrap}.table-wrap td{padding:12px;border-top:1px solid #ffffff09;font-size:11px;color:#c4cdc8;white-space:nowrap}.table-wrap tr:hover td{background:#ffffff04}.table-wrap td:first-child{color:#fff;font-family:var(--mono)}.ok{color:var(--green)!important}.bad{color:var(--red)!important}.neutral{color:#a4afa9!important}.hint{display:none;color:#7f8b84;font-size:10px;padding:8px 3px}.status-list{display:grid;gap:12px}.status-row{display:flex;justify-content:space-between;gap:12px;font-size:11px}.status-row span:first-child{color:var(--muted)}.status-row b{font-weight:550}.status-tag{color:var(--green);background:#4ade8012;padding:3px 7px;border-radius:7px}.algorithm-list{display:grid;gap:9px}.algo-row{display:grid;grid-template-columns:135px 1fr 68px 70px;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#ffffff04;border:1px solid #ffffff08}.algo-name{font-size:11px;font-weight:600}.dots{display:flex;gap:3px;align-items:center;min-width:0;overflow:hidden}.dot{width:7px;height:7px;border-radius:50%;background:#ff7777;opacity:.8;flex:none}.dot.y{background:#6ee7a0}.dot.latest{outline:2px solid #fff8;outline-offset:2px}.algo-stat{font:11px var(--mono);text-align:right}.streak{font-size:10px;text-align:right;color:var(--green)}.streak.loss{color:var(--red)}.filters{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:13px}.filter{background:#111819;border:1px solid var(--line);color:#9aa59f;border-radius:999px;padding:7px 11px;font-size:10px}.filter.active{background:#6ee7a01b;color:var(--green);border-color:#6ee7a04a}.algo-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}.algo-card{padding:14px;border-radius:17px;background:linear-gradient(145deg,#1b2424,#101516);border:1px solid var(--line)}.algo-card .top{display:flex;justify-content:space-between;gap:8px}.algo-card strong{font-size:12px}.confidence{font:10px var(--mono);color:var(--green)}.algo-pred{display:flex;gap:7px;margin:12px 0}.tag{font-size:10px;padding:4px 7px;border-radius:7px;background:#ffffff0a;color:#c4cdc8}.tag.kill{background:#ff77771a;color:var(--red)}.algo-card small{font-size:10px;color:var(--muted)}.chart{height:180px;position:relative;border-bottom:1px solid #ffffff14;margin-top:10px;display:flex;align-items:end;gap:5px;padding:12px 4px 0}.bar{flex:1;min-width:4px;border-radius:5px 5px 0 0;background:linear-gradient(#6ee7a0,#4ade8030);position:relative}.chart-labels{display:flex;justify-content:space-between;color:#69756f;font:9px var(--mono);margin-top:8px}.ledger-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.ledger-kpi{padding:15px;border-radius:15px;background:#ffffff05}.ledger-kpi strong{font:700 23px var(--mono)}.ledger-kpi small{display:block;color:var(--muted);font-size:10px;margin-top:5px}.dist{display:grid;gap:13px}.distrow{display:grid;grid-template-columns:55px 1fr 35px;gap:10px;align-items:center;font-size:11px}.track{height:9px;border-radius:99px;background:#252d2e;overflow:hidden}.track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#4ade80,#9af0b9)}.setting{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 0;border-bottom:1px solid var(--line)}.setting:last-child{border:0}.setting strong{font-size:12px}.setting p{margin:3px 0 0;color:var(--muted);font-size:10px}.switch{width:43px;height:24px;border-radius:99px;background:#38413d;border:0;padding:3px;transition:.2s}.switch:after{content:"";display:block;width:18px;height:18px;border-radius:50%;background:#aab4ae;transition:.2s}.switch.on{background:var(--green)}.switch.on:after{transform:translateX(19px);background:#07120b}.select{background:#111819;color:#d8e0dc;border:1px solid var(--line);padding:9px 11px;border-radius:10px;font-size:11px}.empty{border:1px dashed #ffffff1c;border-radius:16px;padding:23px;text-align:center;color:#87938c;background:#ffffff03}.empty strong{display:block;color:#dce5df;font-size:13px;margin-bottom:5px}.bottom-nav{display:none}
+@media(max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.algo-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.dashboard-top{grid-template-columns:1fr}.threecards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){.sidebar{display:none}.main{padding:15px 13px 95px}.topbar{margin-bottom:18px}.mobile-brand{display:flex}.top-meta{gap:5px}.top-meta .pill{padding:7px 9px;font-size:9px}.top-meta .pill:first-child{display:none}.pagehead{align-items:start}.pagehead h1{font-size:23px}.pagehead .actions{display:none}.card{padding:15px;border-radius:19px}.dashboard-top{gap:11px}.result-card{align-items:flex-start;flex-direction:column}.hit-summary{width:100%;justify-content:space-between;padding-top:12px;border-top:1px solid var(--line)}.metric{font-size:35px}.forecast-grid{grid-template-columns:repeat(2,1fr)}.threecards{grid-template-columns:1fr;gap:10px}.threecards .card{padding:14px}.threecards .trend{height:25px}.g2,.g3{grid-template-columns:1fr}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.algo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.algo-card{padding:12px}.algo-row{grid-template-columns:95px 1fr 55px;gap:8px}.algo-row .streak{display:none}.hint{display:block}.ledger-kpis{grid-template-columns:1fr 1fr}.ledger-kpi:last-child{grid-column:1/-1}.bottom-nav{display:flex;position:fixed;z-index:20;bottom:10px;left:50%;transform:translateX(-50%);width:min( calc(100% - 22px),470px);padding:7px;background:rgba(19,26,25,.92);backdrop-filter:blur(18px);border:1px solid #ffffff16;border-radius:19px;box-shadow:0 12px 35px #000b;justify-content:space-around;gap:3px}.bottom-nav button{border:0;background:transparent;color:#89958e;border-radius:13px;padding:8px 9px;display:grid;place-items:center;gap:3px;min-width:48px;font-size:9px}.bottom-nav button.active{background:#6ee7a0;color:#06120a;font-weight:700}.bottom-nav svg{width:17px;height:17px}.section{margin-top:13px}.table-wrap{margin:0 -1px}.cardhead{margin-bottom:12px}.sub{font-size:10px}}
+@media(max-width:390px){.main{padding-left:10px;padding-right:10px}.pill{font-size:9px}.forecast-item{padding:12px 10px}.algo-grid{grid-template-columns:1fr 1fr}.algo-card strong{font-size:11px}.pagehead h1{font-size:21px}}
 
-/* 真实命中：逐期 ✓✗ 为主视觉 */
-.real-strip{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 22px;
-  background:radial-gradient(520px 220px at 92% -60%,rgba(74,222,128,.22),transparent 62%),linear-gradient(160deg,rgba(255,255,255,.085),rgba(255,255,255,.035))}
-.real-strip .rs-main{font-size:17px;font-weight:700;line-height:1.5}
-.real-strip .rs-num{font-size:26px;font-weight:850;color:var(--grn);font-family:var(--mono)}
-.real-strip .rs-sep{width:1px;align-self:stretch;background:var(--line2)}
-.mark{display:inline-flex;align-items:center;gap:5px;font-weight:700;white-space:nowrap}
-.mark .sym{display:inline-flex;width:20px;height:20px;border-radius:50%;align-items:center;justify-content:center;font-size:12px;font-weight:900;flex:none}
-.mark.ok{color:var(--grn)}.mark.ok .sym{background:linear-gradient(135deg,var(--grn),var(--grn2));color:#06130b;box-shadow:0 0 12px rgba(74,222,128,.35)}
-.mark.no{color:var(--red)}.mark.no .sym{background:rgba(248,113,113,.16);border:1px solid rgba(248,113,113,.45);color:var(--red)}
-.mark.wait{color:var(--dim)}
-.algo-wall{display:flex;flex-direction:column}
-.aw-row{border-bottom:1px solid rgba(255,255,255,.05)}
-.aw-row:last-child{border-bottom:none}
-.aw-head{display:grid;grid-template-columns:168px 1fr auto;gap:14px;align-items:center;width:100%;
-  background:none;border:none;color:var(--tx);text-align:left;padding:13px 4px;cursor:pointer;border-radius:14px}
-.aw-head:hover{background:rgba(255,255,255,.03)}
-.aw-name{font-weight:700;font-size:14px;line-height:1.35}
-.aw-name .sub{display:block;font-weight:400}
-.dots{display:flex;flex-wrap:wrap;gap:3px;align-content:center}
-.hdot{width:15px;height:15px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
-  font-size:9px;font-weight:900;flex:none;line-height:1}
-.hdot.ok{background:linear-gradient(135deg,var(--grn),var(--grn2));color:#06130b}
-.hdot.no{background:rgba(248,113,113,.18);border:1px solid rgba(248,113,113,.5);color:var(--red)}
-.hdot.latest{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px rgba(255,255,255,.75)}
-.aw-meta{text-align:right;white-space:nowrap}
-.aw-count{font-family:var(--mono);font-size:19px;font-weight:850;color:var(--tx)}
-.aw-count small{font-size:11px;color:var(--dim);font-weight:400}
-.streak{display:inline-block;padding:2px 10px;border-radius:999px;font-size:11.5px;font-weight:800;margin-top:3px}
-.streak.win{background:linear-gradient(135deg,var(--grn),var(--grn2));color:#06130b}
-.streak.lose{background:rgba(248,113,113,.16);border:1px solid rgba(248,113,113,.45);color:var(--red)}
-.streak.flat{background:var(--glass2);border:1px solid var(--line);color:var(--mut)}
-.aw-detail{display:none;padding:4px 4px 16px}
-.aw-row.open .aw-detail{display:block}
-.aw-detail .scrollx{max-height:420px;overflow-y:auto}
-@media(max-width:900px){
-  .aw-head{grid-template-columns:1fr auto;gap:8px}
-  .aw-head .dots{grid-column:1/-1;order:3}
-  .real-strip{gap:10px}.real-strip .rs-sep{display:none}
-  .hdot{width:14px;height:14px}
+/* Responsive refinement: desktop / tablet / phone */
+@media (min-width: 761px) {
+  .sidebar { display:flex; }
+  .bottom-nav { display:none !important; }
+  .main { padding-bottom:48px; }
 }
-.algo-desc{color:var(--dim);font-size:12px;white-space:normal;text-align:left;line-height:1.55;min-width:190px}
-@media(max-width:900px){
-  header{padding:12px 16px}
-  .wrap{padding:0 4px}
-  nav{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom));left:12px;right:12px;top:auto;width:auto;height:auto;
-    display:flex;background:rgba(16,19,18,.82);backdrop-filter:blur(20px);border:1px solid var(--line2);
-    border-radius:999px;padding:6px;z-index:50;box-shadow:0 16px 40px rgba(0,0,0,.55)}
-  nav button{flex:1;flex-direction:column;gap:3px;font-size:11px;padding:8px 2px;margin:0;text-align:center;align-items:center}
-  nav button svg{width:19px;height:19px}
-  main{padding:8px 8px 110px}
-  .g2,.g3,.g4{grid-template-columns:1fr}
-  .pred4{grid-template-columns:repeat(2,1fr)}
-  .logo span{display:none}.hstat .hideS{display:none}
-  .big{font-size:28px}.pred .v{font-size:27px}
-  .card{padding:18px}
-  .hero{padding:22px 18px}
-  .scrollhint{display:block}
+@media (min-width: 761px) and (max-width: 1024px) {
+  .sidebar { width:190px; flex-basis:190px; padding-left:11px; padding-right:11px; }
+  .main { padding-left:20px; padding-right:20px; }
+  .dashboard-top { grid-template-columns:1fr; }
+  .threecards { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .algo-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .g4 { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+@media (max-width: 760px) {
+  body { -webkit-text-size-adjust:100%; }
+  .main { width:100%; min-width:0; }
+  .bottom-nav { bottom:max(10px,env(safe-area-inset-bottom)); }
+  .table-wrap { max-width:100%; }
+  .table-wrap table { min-width:680px; }
+  .forecast-item strong { overflow-wrap:anywhere; }
+  .hero-foot { flex-wrap:wrap; }
+  .topbar { align-items:center; }
+  .top-meta { justify-content:flex-end; }
+}
+@media (max-width: 420px) {
+  .top-meta .pill { padding:6px 7px; gap:4px; }
+  .top-meta .pill b { font-size:10px; }
+  .card { min-width:0; }
+  .hit-summary { gap:12px; }
+  .hit-summary strong { font-size:24px; }
+  .algo-row { grid-template-columns:82px minmax(0,1fr) 48px; padding:9px 8px; }
+  .dots { gap:2px; }
+  .dot { width:5px; height:5px; }
+  .bottom-nav { width:calc(100% - 16px); }
+  .bottom-nav button { min-width:0; flex:1; padding:8px 4px; }
+}
+@media (max-width: 360px) {
+  .mobile-brand { font-size:12px; }
+  .top-meta .pill.warn { display:none; }
+  .forecast-grid { gap:7px; }
+  .forecast-item { padding:10px 8px; }
+  .forecast-item strong { font-size:15px; }
+  .algo-grid { grid-template-columns:1fr 1fr; }
+}
+@media (orientation: landscape) and (max-width: 900px) {
+  .bottom-nav { width:min(560px,calc(100% - 24px)); }
+  .main { padding-bottom:88px; }
+}
+
+.pre{font:11px/1.7 var(--mono);white-space:pre-wrap;word-break:break-all;color:#c4cdc8;margin:0}
+.errbar{display:none;margin:0 0 14px;padding:10px 14px;border:1px solid #f4b75f44;background:#f4b75f12;color:#f4b75f;border-radius:13px;font-size:11px}
+.algo-detail{display:none;padding:4px 2px 10px}.algo-detail.open{display:block}
+.algo-row{cursor:pointer;width:100%;text-align:left;font:inherit;color:inherit}
+.mini-table{width:100%;border-collapse:collapse}.mini-table td,.mini-table th{padding:6px 8px;font-size:11px;border-top:1px solid #ffffff09;white-space:nowrap;text-align:left}
+.probrow{display:grid;grid-template-columns:38px 1fr 48px;gap:8px;align-items:center;font-size:11px;margin-top:7px}
 </style>
 </head>
 <body>
-<header>
-  <div class="logo"><svg class="mark" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="16" stroke="#4ade80" stroke-width="2.4"/><circle cx="20" cy="20" r="9.5" stroke="#6ee7a0" stroke-width="2" opacity=".65"/><circle cx="20" cy="20" r="3.4" fill="#6ee7a0"/><circle cx="33" cy="9" r="2.6" fill="#f5b544"/></svg>星枢预测决策台<span>XINGSHU</span></div>
-  <div class="hstat">
-    <span class="pill hideS" id="h-period">期号 --</span>
-    <span class="pill"><span class="dot" id="h-dot"></span><span id="h-push">推送检测中</span></span>
-    <span class="pill">倒计时 <span id="countdown">--:--</span></span>
-  </div>
+<div class="app">
+<aside class="sidebar">
+ <div class="brand"><div class="brandmark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.2"/><path d="M12 2v3m10 7h-3M12 22v-3M2 12h3"/></svg></div><div><strong>星枢预测决策台</strong><small>XINGSHU · DECISION HUB</small></div></div>
+ <div class="nav-label">工作空间</div>
+ <nav class="nav" id="sideNav">
+ <button class="active" data-view="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>决策台</button>
+ <button data-view="hits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16M4 10h16M4 15h10M4 20h7"/><path d="m16 17 2 2 4-5"/></svg>真实命中</button>
+ <button data-view="algorithms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v10m-5-5h10"/></svg>算法矩阵</button>
+ <button data-view="ledger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19V5m0 14h17"/><path d="m7 15 4-4 3 2 6-7"/></svg>账本</button>
+ <button data-view="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19V9m5 10V4m5 15v-7m5 7V6"/></svg>数据分析</button>
+ <button data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.2 1-1.4 2.4-1.5-.6a8 8 0 0 1-1.7 1l-.3 1.6h-2.8l-.3-1.6a8 8 0 0 1-1.7-1l-1.5.6-1.4-2.4 1.2-1a8 8 0 0 1 0-2l-1.2-1 1.4-2.4 1.5.6a8 8 0 0 1 1.7-1l.3-1.6h2.8l.3 1.6a8 8 0 0 1 1.7 1l1.5-.6 1.4 2.4-1.2 1a8 8 0 0 1 0 2Z"/></svg>系统设置</button>
+ </nav>
+ <div class="side-bottom" id="sideStatus"><span class="online-dot"></span>系统运行正常<br><span style="padding-left:14px">API · 等待连接真实数据源</span></div>
+</aside>
+<main class="main">
+<div class="errbar" id="errBar"></div>
+<header class="topbar">
+ <div class="mobile-brand"><div class="brandmark" style="width:30px;height:30px"><span>✳</span></div>星枢预测决策台</div>
+ <div class="top-meta"><div class="pill">当前期号 <b id="periodPill">—</b></div><div class="pill live" id="pushPill"><i class="online-dot" style="margin:0"></i><span id="pushText">连接中</span></div><div class="pill warn">开奖倒计时 <b id="countdown">02:13</b></div></div>
 </header>
-<div class="wrap">
-<nav id="nav">
-  <button data-v="desk" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>决策台</button>
-  <button data-v="algo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5 5l2.1 2.1M16.9 16.9L19 19M19 5l-2.1 2.1M7.1 16.9L5 19"/></svg>算法</button>
-  <button data-v="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 6-8"/><path d="M14 6h4v4"/></svg>真实命中</button>
-  <button data-v="ledger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14a1 1 0 0 1 1 1v17l-4-2.4L12 21l-4-2.4L4 21V4a1 1 0 0 1 1-1z"/><path d="M8.5 8h7M8.5 12h7"/></svg>账本</button>
-  <button data-v="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>数据</button>
-  <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/></svg>设置</button>
-</nav>
-<main>
-
 <!-- 决策台 -->
-<section class="view on" id="v-desk">
-  <div class="grid" style="gap:12px">
-    <div class="card real-strip" id="real-strip"><div class="empty" style="padding:4px 0">上期真实结果加载中…</div></div>
-    <div class="card hero">
-      <h3><span class="ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span>官方下期预测 <span class="r num" id="pred-nbr">--</span></h3>
-      <div class="pred4" id="pred4"><div class="empty" style="grid-column:1/-1">加载中…</div></div>
-      <div class="sub" style="margin-top:10px" id="pred-winrate"></div>
-    </div>
-    <div class="grid g2">
-      <div class="card"><h3><span class="ic v"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V6a2 2 0 0 1 2-2h13v13H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 0 2 2h13"/></svg></span>AstraDual 星枢双轨快报</h3><div id="forecast"><div class="empty">加载中…</div></div></div>
-      <div class="card"><h3><span class="ic b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg></span>NQL 在线学习 / SG-3 三票</h3><div id="nova"><div class="empty">加载中…</div></div></div>
-    </div>
-    <div class="card">
-      <h3><span class="ic o"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span>28 算法杀组投票 <span class="r">结构保护：杀组只落大单/小双 · 基准 76.9%</span></h3>
-      <div id="vote"><div class="empty">加载中…</div></div>
-    </div>
-    <div class="grid g2" id="plans"></div>
-    <div class="card">
-      <h3><span class="ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 6-8"/><path d="M14 6h4v4"/></svg></span>市场 EV 表 <span class="r">枚举概率 · 未与实际平台规则核对</span></h3>
-      <div class="seg" id="ev-seg" style="margin-bottom:10px">
-        <button data-g="pc28_high" class="on">高倍盘</button><button data-g="pc28">普通盘</button>
-      </div>
-      <div class="scrollx" id="ev-table"><div class="empty">计划接口上线后显示</div></div><div class="scrollhint">← 表格可左右滑动查看 Kelly / 样本外 ROI →</div>
-    </div>
-    <div class="card">
-      <h3><span class="ic o"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h4"/></svg></span>资金计划 <span class="r">本地计算，不下单</span></h3>
-      <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end">
-        <label>本金（元）<input id="fp-bank" type="number" value="10000"></label>
-        <label>单注上限（元）<input id="fp-cap" type="number" value="300"></label>
-        <label>总敞口上限 %<input id="fp-exp" type="number" value="5"></label>
-        <label>止盈 %<input id="fp-tp" type="number" value="10"></label>
-        <label>止损 %<input id="fp-sl" type="number" value="10"></label>
-        <button class="btn" id="fp-run">生成计划</button>
-      </div>
-      <div id="fp-out" style="margin-top:12px"><div class="empty">按 QuantCore 高倍盘 picks 等比缩放注额</div></div>
-    </div>
-    <div class="grid g2">
-      <div class="card"><h3><span class="ic w"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="4.5"/><circle cx="16.5" cy="16.5" r="4.5"/></svg></span>最近开奖</h3><div id="recent"><div class="empty">加载中…</div></div></div>
-      <div class="card"><h3><span class="ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg></span>推送与系统</h3><div id="sys-mini"><div class="empty">加载中…</div></div></div>
-    </div>
-  </div>
+<section class="view active" id="dashboard">
+ <div class="pagehead"><div><div class="eyebrow">OVERVIEW / LIVE DECISION</div><h1>决策台</h1><div class="sub" id="dashSub">实时预测总览 · 真实接口数据</div></div><div class="actions"><button class="btn" onclick="refreshAll(true)">↻ 刷新数据</button><button class="btn primary" onclick="showView('hits')">查看真实命中 →</button></div></div>
+ <div class="dashboard-top">
+  <div class="card result-card" id="lastResult"><div><div class="cardtitle"><span class="iconbox">◉</span>上期开奖 · 真实结果</div><div class="balls"><span class="ball">4</span><span class="muted">+</span><span class="ball">9</span><span class="muted">+</span><span class="ball">6</span><span class="muted">=</span><span class="sum mono">19</span><span class="shape">大单</span></div><div class="metric-label">第 3525987 期 · 结果已结算</div></div><div class="hit-summary"><div><strong class="ok">3/4</strong><small>官方命中</small></div><div><strong class="ok">21/28</strong><small>算法命中</small></div></div></div>
+  <div class="card" id="systemCard"><div class="cardhead"><div class="cardtitle"><span class="iconbox purple">⌁</span>系统运行状态</div><span class="status-tag">运行中</span></div><div class="status-list"><div class="status-row"><span>数据同步</span><b class="ok">正常 · 3.5 分钟周期</b></div><div class="status-row"><span>预测引擎</span><b>28 / 28 在线</b></div><div class="status-row"><span>Telegram 推送</span><b class="ok">连接中</b></div><div class="status-row"><span>最近同步</span><b class="mono">11:54:30</b></div></div></div>
+ </div>
+ <div class="section card hero" id="heroCard"><div class="cardhead"><div><div class="eyebrow">OFFICIAL FORECAST · NEXT PERIOD</div><div class="cardtitle">官方下期预测 <span class="pill live">加载中</span></div></div><span class="muted" style="font-size:10px">加载中</span></div>
+ <div class="forecast-grid"><div class="forecast-item"><span>单双预测</span><strong>单</strong></div><div class="forecast-item"><span>大小预测</span><strong>大</strong></div><div class="forecast-item"><span>双组预测</span><strong>大单 + 大双</strong></div><div class="forecast-item kill"><span>杀组预测</span><strong>小双</strong></div></div><div class="hero-foot"><span>预测生成：11:53:58</span><span>状态：等待开奖验证</span></div></div>
+ <div class="grid g3 threecards" id="threeCards">
+  <div class="card"><div class="cardhead"><div class="cardtitle"><span class="iconbox blue">⇄</span>AstraDual 双轨快报</div><span class="muted">01</span></div><div class="mini-value">双轨同向</div><div class="mini-caption">主轨：大单 · 副轨：大双</div><div class="trend"><i style="height:35%"></i><i style="height:52%"></i><i style="height:44%"></i><i style="height:70%"></i><i style="height:58%"></i><i style="height:90%"></i><i style="height:75%"></i><i style="height:100%"></i></div></div>
+  <div class="card"><div class="cardhead"><div class="cardtitle"><span class="iconbox purple">N</span>NQL</div><span class="muted">02</span></div><div class="mini-value">偏向大</div><div class="mini-caption">和值区间参考：14–22</div><div class="trend"><i style="height:45%"></i><i style="height:35%"></i><i style="height:60%"></i><i style="height:50%"></i><i style="height:72%"></i><i style="height:82%"></i><i style="height:67%"></i><i style="height:95%"></i></div></div>
+  <div class="card"><div class="cardhead"><div class="cardtitle"><span class="iconbox orange">S</span>SG-3</div><span class="muted">03</span></div><div class="mini-value">小双 · 杀组</div><div class="mini-caption">信号强度：中高 · 等待确认</div><div class="trend"><i style="height:80%"></i><i style="height:65%"></i><i style="height:50%"></i><i style="height:70%"></i><i style="height:44%"></i><i style="height:55%"></i><i style="height:30%"></i><i style="height:20%"></i></div></div>
+ </div>
+ <div class="grid g2 section">
+  <div class="card" id="voteCard"><div class="cardhead"><div class="cardtitle"><span class="iconbox">▥</span>28 算法投票 · 杀组分布</div><span class="muted" style="font-size:10px">共 28 票</span></div><div style="display:flex;align-items:baseline;gap:8px"><strong style="font:700 30px var(--mono)">22</strong><span class="muted" style="font-size:11px">票 · 杀大单</span></div><div class="vote-bar"><i class="v1" style="width:78.57%"></i><i class="v2" style="width:21.43%"></i></div><div class="vote-legend"><span><b class="bad">杀大单 22</b></span><span><b>杀小双 6</b></span></div></div>
+  <div class="card" id="quantCard"><div class="cardhead"><div class="cardtitle"><span class="iconbox orange">◈</span>QuantCore 资金计划</div><span class="pill">待执行</span></div><div class="grid g2"><div><div class="mini-caption">普通盘</div><div class="mini-value">空仓</div><div class="mini-caption">等待入场条件</div></div><div><div class="mini-caption">高倍盘</div><div class="mini-value">空仓</div><div class="mini-caption">风险控制中</div></div></div><div class="hero-foot"><span>当前计划：不下注</span><span class="ok">风险敞口 0</span></div></div>
+ </div>
+ <div class="grid g2 section">
+  <div class="card" id="evCard"><div class="cardhead"><div class="cardtitle"><span class="iconbox blue">⌁</span>市场 EV 观察</div><span class="muted" style="font-size:10px">加载中</span></div><div class="table-wrap"><table><thead><tr><th>形态</th><th>参考赔率</th><th>模型概率</th><th>EV</th></tr></thead><tbody><tr><td>大单</td><td>3.85</td><td>26.4%</td><td class="bad">-1.8%</td></tr><tr><td>大双</td><td>3.85</td><td>25.8%</td><td class="bad">-4.6%</td></tr><tr><td>小单</td><td>3.85</td><td>24.1%</td><td class="bad">-7.2%</td></tr><tr><td>小双</td><td>3.85</td><td>23.7%</td><td class="bad">-8.7%</td></tr></tbody></table></div><div class="hint">← 表格可左右滑动查看完整数据 →</div></div>
+  <div class="card" id="recentCard"><div class="cardhead"><div class="cardtitle"><span class="iconbox purple">◷</span>最近开奖</div><span class="muted" style="font-size:10px">最近 5 期</span></div><div class="table-wrap"><table><thead><tr><th>期号</th><th>开奖号码</th><th>和值</th><th>形态</th></tr></thead><tbody><tr><td>3525987</td><td>4 + 9 + 6</td><td>19</td><td class="ok">大单</td></tr><tr><td>3525986</td><td>8 + 2 + 7</td><td>17</td><td class="ok">大单</td></tr><tr><td>3525985</td><td>1 + 5 + 6</td><td>12</td><td>小双</td></tr><tr><td>3525984</td><td>9 + 9 + 3</td><td>21</td><td class="ok">大单</td></tr><tr><td>3525983</td><td>2 + 4 + 8</td><td>14</td><td>小双</td></tr></tbody></table></div><div class="hint">← 表格可左右滑动查看完整数据 →</div></div>
+ </div>
 </section>
-
+<!-- 命中 -->
+<section class="view" id="hits">
+ <div class="pagehead"><div><div class="eyebrow">VERIFIED PERFORMANCE</div><h1>真实命中</h1><div class="sub">逐期核验预测结果 · 以实际开奖为准，不以模型自报命中率替代</div></div><div class="actions"><button class="btn primary" onclick="refreshAll(true)">↻ 同步记录</button></div></div>
+ <div class="grid g3" id="hitMetrics"><div class="card"><div class="metric">39<span style="font-size:17px;color:#7e8b84">/50</span></div><div class="metric-label">官方杀组真实命中</div></div><div class="card"><div class="metric ok">21<span style="font-size:17px;color:#7e8b84">/28</span></div><div class="metric-label">上期算法命中数</div></div><div class="card"><div class="metric">6<span style="font-size:17px;color:#7e8b84"> 期</span></div><div class="metric-label">当前最长连中</div></div></div>
+ <div class="section card"><div class="cardhead"><div class="cardtitle"><span class="iconbox">✓</span>官方逐期命中记录</div><span class="muted" style="font-size:10px">最近 50 期 · 账本实测</span></div><div class="table-wrap"><table><thead><tr><th>期号</th><th>开奖号码 / 形态</th><th>单双</th><th>大小</th><th>双组</th><th>杀组</th><th>双轨</th><th>结算</th></tr></thead><tbody id="officialRows"></tbody></table></div><div class="hint">← 表格可左右滑动查看完整数据 →</div></div>
+ <div class="section card"><div class="cardhead"><div class="cardtitle"><span class="iconbox purple">▦</span>28 算法命中墙</div><span class="muted" style="font-size:10px">最近 50 期 · 绿点命中 / 红点未中</span></div><div class="algorithm-list" id="hitWall"></div></div>
+ <div class="section card"><div class="cardhead"><div class="cardtitle"><span class="iconbox orange">♜</span>历史总榜</div><span class="muted" style="font-size:10px">4346 期历史走步</span></div><div id="historyBox"><div class="empty">加载历史总榜…</div></div></div>
+</section>
 <!-- 算法 -->
-<section class="view" id="v-algo">
-  <div class="grid">
-    <div class="card">
-      <h3><span class="ic v"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg></span>算法矩阵 <span class="r" id="algo-count"></span></h3>
-      <div class="seg" id="algo-seg" style="margin-bottom:12px">
-        <button data-g="all" class="on">全部</button><button data-g="core">核心</button><button data-g="school">流派</button><button data-g="stat">统计</button>
-      </div>
-      <div id="vote2" style="margin-bottom:12px"></div>
-      <div class="scrollx" id="algo-table"><div class="empty">加载中…</div></div>
-    </div>
-    <div class="card">
-      <h3><span class="ic b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg></span>算法审核 <span class="r">走步回测 · 与 76.9% 基准比显著性</span></h3>
-      <div class="scrollx" id="audit-algo"><div class="empty">审核接口上线后显示</div></div>
-    </div>
-  </div>
+<section class="view" id="algorithms">
+ <div class="pagehead"><div><div class="eyebrow">ALGORITHM MATRIX</div><h1>算法矩阵</h1><div class="sub">28 个独立算法 · 当前预测、投票与历史表现</div></div></div>
+ <div class="grid g3" id="algoMetrics"><div class="card"><div class="metric">28</div><div class="metric-label">在线算法</div></div><div class="card"><div class="metric">22<span style="font-size:16px;color:#7e8b84"> 票</span></div><div class="metric-label">主流杀组：大单</div></div><div class="card"><div class="metric ok">78.6%</div><div class="metric-label">投票集中度</div></div></div>
+ <div class="section card"><div class="cardhead"><div class="cardtitle"><span class="iconbox">▦</span>算法矩阵</div><select class="select" id="algoFilter" onchange="renderAlgoCards()"><option value="all">全部算法</option><option value="kill">杀组：大单</option><option value="other">其他杀组</option></select></div><div class="algo-grid" id="algoCards"></div></div>
+ <div class="section grid g2"><div class="card" id="voteConsensus"><div class="cardhead"><div class="cardtitle"><span class="iconbox purple">▥</span>投票共识</div></div><div class="metric">22 : 6</div><div class="vote-bar"><i class="v1" style="width:78.57%"></i><i class="v2" style="width:21.43%"></i></div><div class="vote-legend"><span class="bad">杀大单 · 22 票</span><span>杀小双 · 6 票</span></div></div><div class="card" id="auditCard"><div class="cardhead"><div class="cardtitle"><span class="iconbox orange">✓</span>算法审核状态</div></div><div class="status-list"><div class="status-row"><span>结构完整性</span><b class="ok">通过</b></div><div class="status-row"><span>预测输出校验</span><b class="ok">通过</b></div><div class="status-row"><span>历史命中数据</span><b class="warn">等待接口</b></div><div class="status-row"><span>异常算法隔离</span><b>按接口状态执行</b></div></div></div></div>
 </section>
-
-<!-- 真实命中 -->
-<section class="view" id="v-back">
-  <div class="grid">
-  <div class="card hero">
-    <h3><span class="ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.5l2.5 2.5 4.5-5.5"/></svg></span>官方逐期真实命中 <span class="r">最近 50 期 · 一期一行 · ✓中 ✗错</span></h3>
-    <div class="scrollx" id="real-official"><div class="empty">加载中…</div></div>
-    <div class="scrollhint">← 表格可左右滑动查看全部列 →</div>
-  </div>
-  <div class="card">
-    <h3><span class="ic v"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2"/><circle cx="12" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="5" cy="13" r="2"/><circle cx="12" cy="13" r="2"/><circle cx="19" cy="13" r="2"/><circle cx="5" cy="20" r="2"/><circle cx="12" cy="20" r="2"/><circle cx="19" cy="20" r="2"/></svg></span>28 算法真实命中墙 <span class="r">最近 50 期 · 绿✓中 红✗错 · 最新在右 · 点一行看逐期明细</span></h3>
-    <div id="real-wall"><div class="empty">加载中…</div></div>
-  </div>
-  <div class="card">
-    <h3><span class="ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg></span>历史总榜（4346期） <span class="r">28 算法 · 按杀组命中次数排名</span></h3>
-    <div class="sub" id="hist-note" style="margin-bottom:12px">4346 期历史走步（3520885–3525584）· 杀组理论基准 76.9% · 双组理论基准 53.8%</div>
-    <div class="scrollx" id="hist-board"><div class="empty">加载中…</div></div>
-    <div class="scrollhint">← 表格可左右滑动查看全部列 →</div>
-  </div>
-  <div class="card">
-    <h3><span class="ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg></span>走步回测 <span class="r">浏览器内计算 · 数据 /api/draws</span></h3>
-    <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end">
-      <label>策略<select id="bt-strategy" style="width:170px">
-        <option value="fixed">固定杀大单（基准）</option>
-        <option value="cold">多窗口冷热择杀</option>
-        <option value="anti">反重复</option>
-        <option value="omit">遗漏择杀</option>
-        <option value="revert">均值回归择杀</option>
-      </select></label>
-      <label>回测期数<select id="bt-n"><option>100</option><option selected>200</option><option>300</option><option>500</option></select></label>
-      <button class="btn" id="bt-run">运行回测</button>
-    </div>
-    <div id="bt-out" style="margin-top:14px"><div class="empty">选策略后运行；杀组命中率与 76.9% 基准对照，样本小勿当优势</div></div>
-    <canvas id="bt-chart" width="900" height="220" style="display:none"></canvas>
-  </div>
-  </div>
-</section>
-
 <!-- 账本 -->
-<section class="view" id="v-ledger">
-  <div class="grid">
-    <div class="grid g4" id="ledger-cards"></div>
-    <div class="grid g2">
-      <div class="card"><h3><span class="ic o"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg></span>官方四项命中率 <span class="r">金线=理论基准</span></h3><div id="ledger-official"><div class="empty">加载中…</div></div></div>
-      <div class="card"><h3><span class="ic v"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a1 1 0 0 0-1 1c0 2.2 1.8 4 4 4M17 6h3a1 1 0 0 1 1 1c0 2.2-1.8 4-4 4"/></svg></span>QuantCore / AstraDual 战绩</h3><div id="ledger-qc"><div class="empty">加载中…</div></div></div>
-    </div>
-  </div>
+<section class="view" id="ledger">
+ <div class="pagehead"><div><div class="eyebrow">PERFORMANCE LEDGER</div><h1>账本</h1><div class="sub">资金变化、逐期结算与风险记录</div></div></div>
+ <div class="ledger-kpis" id="ledgerKpis"><div class="ledger-kpi"><strong class="ok">+0.00</strong><small>累计模拟盈亏</small></div><div class="ledger-kpi"><strong>0.00</strong><small>当前投入金额</small></div><div class="ledger-kpi"><strong>0</strong><small>已执行计划</small></div></div>
+ <div class="section card" id="curveCard"><div class="cardhead"><div class="cardtitle"><span class="iconbox">⌁</span>累计盈亏曲线</div><span class="pill">暂无交易</span></div><div class="empty"><strong>资金曲线保持平稳</strong>当前为空仓状态，尚无已执行的资金计划。接入账本数据后自动绘制逐期盈亏曲线。</div></div>
+ <div class="section grid g2"><div class="card" id="dailyCard"><div class="cardhead"><div class="cardtitle"><span class="iconbox purple">▤</span>每日统计</div></div><div class="empty">暂无每日结算记录</div></div><div class="card" id="settleCard"><div class="cardhead"><div class="cardtitle"><span class="iconbox orange">◷</span>逐期结算</div></div><div class="empty">暂无已执行计划，空仓不产生虚拟盈亏。</div></div></div>
 </section>
-
 <!-- 数据 -->
-<section class="view" id="v-data">
-  <div class="grid">
-    <div class="grid g4" id="audit-cards"></div>
-    <div class="grid g2">
-      <div class="card"><h3><span class="ic b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M5 8l7-5 7 5M5 16l7 5 7-5"/></svg></span>四形态冷热 / 遗漏 <span class="r">近 100 期</span></h3><div id="coldhot"><div class="empty">加载中…</div></div></div>
-      <div class="card"><h3><span class="ic w"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span>理论概率表 <span class="r">1000 种组合枚举</span></h3><div id="prob"><div class="empty">加载中…</div></div></div>
-    </div>
-    <div class="card"><h3><span class="ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20c3-9 5-13 8-13s5 4 8 13"/></svg></span>和值分布 <span class="r" id="sum-dist-r"></span></h3><div id="sum-dist"><div class="empty">加载中…</div></div></div>
-    <div class="card"><h3><span class="ic o"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>开奖流水 <span class="r">最近 30 期</span></h3><div class="scrollx" id="draws30"><div class="empty">加载中…</div></div></div>
-  </div>
+<section class="view" id="data">
+ <div class="pagehead"><div><div class="eyebrow">DATA INSIGHT</div><h1>数据分析</h1><div class="sub">开奖分布、冷热遗漏与和值结构</div></div></div>
+ <div class="grid g2"><div class="card" id="distCard"><div class="cardhead"><div class="cardtitle"><span class="iconbox">▥</span>四形态分布</div><span class="muted" style="font-size:10px">真实数据</span></div><div class="dist"><div class="distrow"><span>大单</span><div class="track"><i style="width:27%"></i></div><b class="mono">27%</b></div><div class="distrow"><span>大双</span><div class="track"><i style="width:25%"></i></div><b class="mono">25%</b></div><div class="distrow"><span>小单</span><div class="track"><i style="width:24%"></i></div><b class="mono">24%</b></div><div class="distrow"><span>小双</span><div class="track"><i style="width:24%"></i></div><b class="mono">24%</b></div></div></div>
+ <div class="card" id="omitCard"><div class="cardhead"><div class="cardtitle"><span class="iconbox purple">◌</span>冷热遗漏</div><span class="muted" style="font-size:10px">真实数据</span></div><div class="dist"><div class="distrow"><span>大单</span><div class="track"><i style="width:72%"></i></div><b>热</b></div><div class="distrow"><span>大双</span><div class="track"><i style="width:49%"></i></div><b>温</b></div><div class="distrow"><span>小单</span><div class="track"><i style="width:38%"></i></div><b>温</b></div><div class="distrow"><span>小双</span><div class="track"><i style="width:22%"></i></div><b>冷</b></div></div></div></div>
+ <div class="section card"><div class="cardhead"><div class="cardtitle"><span class="iconbox orange">▥</span>和值分布（0–27）</div><span class="muted" style="font-size:10px">近 500 期真实频次</span></div><div class="chart" id="sumChart"></div><div class="chart-labels"><span>0</span><span>5</span><span>10</span><span>15</span><span>20</span><span>25</span><span>27</span></div></div>
 </section>
-
 <!-- 设置 -->
-<section class="view" id="v-set">
-  <div class="grid g2">
-    <div class="card"><h3><span class="ic g"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg></span>推送配置（服务端真实状态）</h3><div id="push-cfg"><div class="empty">加载中…</div></div></div>
-    <div class="card"><h3><span class="ic v"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="11" rx="3"/><path d="M12 8V4M8 4h8"/><circle cx="9" cy="13.5" r="1" fill="currentColor"/><circle cx="15" cy="13.5" r="1" fill="currentColor"/></svg></span>Bot 指令 <span class="r">私聊 @XingshusfBot，仅机主有效</span></h3>
-      <div class="cmd"><code>/set official,astradual,quantcore</code><span class="sub">选择推送内容</span><button data-copy="/set official,astradual,quantcore">复制</button></div>
-      <div class="cmd"><code>/off</code><span class="sub">暂停推送</span><button data-copy="/off">复制</button></div>
-      <div class="cmd"><code>/on</code><span class="sub">恢复推送</span><button data-copy="/on">复制</button></div>
-    </div>
-    <div class="card"><h3><span class="ic b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="3"/><path d="M8 21h8M12 17v4"/></svg></span>系统状态</h3><div id="sys-full"><div class="empty">加载中…</div></div></div>
-    <div class="card"><h3><span class="ic w"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span>口径说明</h3>
-      <div class="sub" style="line-height:1.9">
-        四形态理论概率：小单/大双各 26.9%，小双/大单各 23.1%。固定杀大单期望命中 <b class="gold">76.9%</b>，双组小单+大双 <b class="gold">53.8%</b>，这是所有算法的对照基准，不是 75%/50%。<br>
-        命中率必须看样本量；QuantCore 为模拟账，未与实际平台赔率/退本规则核对。不构成投注建议。
-      </div>
-    </div>
-  </div>
+<section class="view" id="settings">
+ <div class="pagehead"><div><div class="eyebrow">SYSTEM CONFIGURATION</div><h1>系统设置</h1><div class="sub">推送策略、数据连接与运行信息</div></div></div>
+ <div class="grid g2"><div class="card" id="pushCfgCard"><div class="cardhead"><div class="cardtitle"><span class="iconbox">◉</span>推送配置</div><span class="status-tag">本地演示</span></div>
+ <div class="setting"><div><strong>启用 Telegram 推送</strong><p>控制预测与开奖消息推送</p></div><button class="switch on" aria-label="切换推送" onclick="this.classList.toggle('on')"></button></div>
+ <div class="setting"><div><strong>推送算法模式</strong><p>选择推送预测的来源</p></div><select class="select"><option>投票共识</option><option>单个算法</option><option>关闭算法推送</option></select></div>
+ <div class="setting"><div><strong>推送开奖验证</strong><p>开奖后发送真实命中结果</p></div><button class="switch on" onclick="this.classList.toggle('on')"></button></div>
+ <div class="setting"><div><strong>推送详细程度</strong><p>消息内容的展示范围</p></div><select class="select"><option>标准摘要</option><option>完整明细</option><option>仅结果</option></select></div></div>
+ <div class="card"><div class="cardhead"><div class="cardtitle"><span class="iconbox purple">⌘</span>数据接口</div><span class="pill live" id="apiPill">已联调</span></div><div class="status-list"><div class="status-row"><span>状态接口</span><b class="mono">/api/status</b></div><div class="status-row"><span>算法接口</span><b class="mono">/api/algorithms</b></div><div class="status-row"><span>命中接口</span><b class="mono">/api/hits?limit=50</b></div><div class="status-row"><span>计划接口</span><b class="mono">/api/plan</b></div><div class="status-row"><span>快报接口</span><b class="mono">/api/forecast · /api/nova</b></div><div class="status-row"><span>历史榜单</span><b class="mono">history.json</b></div></div><div class="hero-foot"><span>API Base</span><span class="mono">pc28-notify.go.altare.global</span></div></div></div>
+ <div class="section card"><div class="cardhead"><div class="cardtitle"><span class="iconbox orange">ⓘ</span>系统信息</div></div><div class="grid g3"><div><div class="mini-caption">产品版本</div><b>Decision Hub · 1.0</b></div><div><div class="mini-caption">算法规模</div><b>28 个算法</b></div><div><div class="mini-caption">数据刷新周期</div><b>3.5 分钟</b></div></div></div>
 </section>
-
-<footer>星枢预测决策台 · 数据 pc28.help / yu28 双源仲裁 · 账本逐期验证 · 基准杀组 76.9% / 双组 53.8% · 不构成投注建议</footer>
 </main>
 </div>
+<nav class="bottom-nav" id="bottomNav">
+ <button class="active" data-view="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>决策台</button>
+ <button data-view="hits"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h16M4 10h16M4 15h10m2 2 2 2 4-5"/></svg>命中</button>
+ <button data-view="algorithms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M12 7v10m-5-5h10"/></svg>算法</button>
+ <button data-view="ledger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19V5m0 14h17m-14-4 4-4 3 2 6-7"/></svg>账本</button>
+ <button data-view="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19V9m5 10V4m5 15v-7m5 7V6"/></svg>数据</button>
+ <button data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.2-1.7l1.2-1-1.4-2.4-1.5.6a7 7 0 0 0-1.7-1L15.1 5h-2.8L12 6.5a7 7 0 0 0-1.7 1l-1.5-.6L7.4 9.3l1.2 1A7 7 0 0 0 8.4 12"/></svg>设置</button>
+</nav>
 <script>
-const API="https://pc28-notify.go.altare.global", HELP="https://pc28.help/api";
-const COMBOS=["小单","小双","大单","大双"];
-const CC={"大单":"#f87171","大双":"#f5b544","小单":"#6ee7a0","小双":"#a78bfa"};
-const DESC={"structural_baseline":"固定杀大单、双组小单+大双。分布先验期望杀组76.9%/双组53.8%，所有算法的对照基准。","nql":"Nova Quantum Learner 在线学习择杀。走步回测4806期76.76%，未证实优于基线。","sg3":"NQL+杀组模型+官方票融合（无官方票时降级两票）。回测降级版75.74%，显著差于基线，影子观察中。","bayes_lowpair":"v7 贝叶斯择杀：只在大单/小双上做后验选择，多因子 log-odds 合成，信号弱时回退结构冷热。","meta_ensemble_pro":"反重复、一阶/二阶转移、遗漏、近期频率与全算法投票的加权集成。","structural":"结构先验：精确枚举概率，多窗口冷热差在低概率对中择杀，理论下限 76.9%。","double_group":"12 因子加权评分（频率/马尔可夫/遗漏/相似窗口等），动态因子权重，结构保护择杀。","multi_dim_score":"多维星谱：Dirichlet 先验 + 多阶马尔可夫 + 指数遗漏等 8 因子，EMA 动态权重。","chase_0_27":"以 0/27 极值遗漏方向推导杀组（结构保护内）；极值每期理论概率恒 0.1%。","fusion_vote":"逆行星、轨道捕手、冷热星探、引力锚点、超新星五模块等权投票，结构保护收口。","shuying_v1":"近三期和值代入固定算式取模映射四形态，纯启发式。","shuying_v2":"近三期号码位拼接取模映射四形态，纯启发式。","module1":"反重复模块：上期形态映射到对侧形态，结构保护。","module2":"趋势模块：近 3 期与近 5 期均值和值方向择杀，结构保护。","module3":"冷热模块：近 10 期频率与遗漏杀热，结构保护。","module4":"锚点模块：上期和值相对 14 的偏离择杀，结构保护。","module5":"数字模块：上期三位号码固定算式取模映射形态，结构保护。","jingpai":"北辰派：近三期和值、中间位与尾数取模映射四形态。","fengpai":"流星派：近两期各位置数字线性组合后取模。","tongpai":"银河派：近三期首尾位与和值尾数取模。","qisha":"奇点杀：近三期中间位与和值尾数决定大小单双。","yisha":"异轨杀：近三期和值尾数相加取模。","shisha":"势能杀：近 20 期与之前 20 期大小/单双占比变化反向取形态。","modchain":"星链法：上期三位号码链式乘加取模映射形态。","wuji":"无垠算法：频率、遗漏、转移、趋势四路加权投票。","meta_ensemble":"各算法推荐投票、杀组扣分的经典集成，结构保护。","value_invest":"长期与短期频率差 + 遗漏比例寻找被低估形态，结构保护。","mean_reversion":"多窗口 z-score 偏离 + 理论先验锚定，结构保护。"};
+const API='https://pc28-notify.go.altare.global';
 const $=id=>document.getElementById(id);
-const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;");
-const pct=(x,d=1)=>x==null||!isFinite(x)?"--":(x*100).toFixed(d)+"%";
-const num=(x,d=2)=>x==null||!isFinite(x)?"--":Number(x).toFixed(d);
-const sgn=x=>(x>=0?"+":"")+num(x);
-async function getJSON(url){const r=await fetch(url,{signal:AbortSignal.timeout(9000)});if(!r.ok)throw new Error(r.status);const j=await r.json();if(j&&j.ok===false)throw new Error("not ready");return j}
-let S={}; // 数据仓
-let countdownSec=null;
+const esc=s=>String(s??'—').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pct=(x,d=1)=>x==null?'—':(x*100).toFixed(d)+'%';
+const money=x=>(x>=0?'+':'')+Number(x||0).toFixed(2);
+const S={}; let nextDrawAt=null;
+function showView(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===id));window.scrollTo({top:0,behavior:'smooth'});}
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
+async function getJSON(url){const c=new AbortController();const t=setTimeout(()=>c.abort(),20000);
+ try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error(r.status);return await r.json();}finally{clearTimeout(t);}}
+const tick=()=>{if(!nextDrawAt)return;let s=Math.max(0,Math.round((nextDrawAt-Date.now())/1000));
+ if(s===0){nextDrawAt+=210000;s=210;}
+ $('countdown').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
+setInterval(tick,1000);
 
-/* 导航 */
-document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>{
-  document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x===b));
-  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+b.dataset.v));
-  location.hash=b.dataset.v;window.scrollTo(0,0);
-});
-if(location.hash){const b=document.querySelector(`#nav button[data-v="${location.hash.slice(1)}"]`);if(b)b.click()}
+function renderTop(){const st=S.status;if(!st)return;
+ $('periodPill').textContent=st.lastPeriod||'—';
+ const on=st.config?.enabled!==false&&!st.paused;
+ $('pushText').textContent=st.alerted?'推送异常':on?'推送正常':'推送已暂停';
+ $('pushPill').className='pill '+(st.alerted?'warn':'live');
+ $('sideStatus').innerHTML=`<span class="online-dot"></span>${st.alerted?'推送异常，请检查':'系统运行正常'}<br><span style="padding-left:14px">API · 已连接 · 落库 ${st.db?.draws||'—'} 期</span>`;
+ const p=S.hits?.periods?.[0];
+ if(p?.time){let t=Date.parse(p.time.replace(' ','T')+'+08:00')+210000;
+   while(t<Date.now())t+=210000; nextDrawAt=t; tick();}}
 
-/* 倒计时 */
-setInterval(()=>{
-  if(countdownSec==null)return;
-  countdownSec=Math.max(0,countdownSec-1);
-  $("countdown").textContent=String(Math.floor(countdownSec/60)).padStart(2,"0")+":"+String(countdownSec%60).padStart(2,"0");
-  if(countdownSec===0)setTimeout(loadAll,3000);
-},1000);
-
-function voteHTML(votes){
-  const total=Object.values(votes||{}).reduce((a,b)=>a+b,0);
-  if(!total)return '<div class="empty">暂无投票数据</div>';
-  const segs=COMBOS.filter(c=>votes[c]).map(c=>`<div style="background:${CC[c]};width:${votes[c]/total*100}%">${c} ${votes[c]}</div>`).join("");
-  return `<div class="vote">${segs}</div><div class="sub" style="margin-top:6px">共 ${total} 票 · 双组投票 小单 ${S.algo?.pairVotes?.["小单"]??"--"} / 大双 ${S.algo?.pairVotes?.["大双"]??"--"}</div>`;
-}
-function drawRow(d){
-  const nums=d.nums||String(d.number||"").split("+").map(Number);
-  const sum=d.sum??Number(d.num), combo=d.combo||d.combination||"";
-  return `<tr><td class="num">${esc(d.nbr)}</td><td>${nums.map(n=>`<span class="ball">${n}</span>`).join("")}<span class="ball sum">${sum}</span></td><td><span class="combo c-${combo}">${combo}</span></td><td class="mut">${esc(String(d.time||"").length>8?String(d.time).slice(5,16):String(d.time||"").slice(0,5))}</td></tr>`;
-}
-
-function renderPreview(p){
-  const pn=p.predictionNext||{}, wr=p.winRate||{};
-  const nbr=pn["单双"]?.nbr||pn["杀组"]?.nbr||"--";
-  $("pred-nbr").textContent="第 "+nbr+" 期";
-  $("h-period").textContent="预测期 "+nbr+" · 已开 "+(p.drawNbr??"--");
-  const cd=String(p.countdown||"").match(/(\d+):(\d+)/);
-  if(cd)countdownSec=+cd[1]*60+ +cd[2];
-  $("pred4").innerHTML=["单双","大小","双组","杀组"].map(k=>`
-    <div class="pred ${k==="杀组"?"hot":""}"><div class="k">${k}</div><div class="v">${esc(pn[k]?.predict||"--")}</div>
-    <div class="sub">官方近期 ${wr[k]!=null?wr[k]+"%":"--"}</div></div>`).join("");
-  $("pred-winrate").textContent="基准对照：杀组 76.9% · 双组 53.8% · 单双/大小 50%。官方近期命中率样本口径以官方为准，账本逐期验证见账本页。";
-}
-function renderForecast(f){
-  if(!f||!f.lines){$("forecast").innerHTML='<div class="empty">双轨接口上线后显示</div>';return}
-  $("forecast").innerHTML=`<pre>${esc(f.lines.join("\n"))}</pre>
-    ${f.nextLine?`<div style="margin-top:8px"><b class="gold">${esc(f.nextLine)}</b> <span class="sub">← 待开（第 ${esc(f.nextNbr||"")} 期）</span></div>`:""}
-    <div class="sub" style="margin-top:8px">双轨统计：🀄组 ${f.pairs} · 🀄杀 ${f.kills} · ❌ ${f.misses}（最近 ${f.lines.length} 条）</div>`;
-}
-function probBars(probs){
-  if(!probs)return "";
-  return COMBOS.map(c=>{const v=probs[c]??0;return `<tr><td class="l"><span class="combo c-${c}">${c}</span></td>
-    <td><div class="bar"><i style="width:${Math.min(100,v)}%"></i></div></td><td>${num(v,1)}%</td></tr>`}).join("");
-}
-function renderNova(n){
-  const nql=n?.nql?.nova||n?.nql, sg=n?.sg3?.sg||n?.sg3;
-  if(!nql&&!sg){$("nova").innerHTML='<div class="empty">NQL/SG-3 接口上线后显示</div>';return}
-  let h="";
-  if(nql)h+=`<div style="margin-bottom:12px"><b>NQL 在线学习</b><span class="tag">${esc(nql.version||"")}</span>
-    <span style="float:right">杀 <span class="kill">${esc(nql.kill)}</span> · 双 <span class="pair">${esc((nql.double||[]).join("+"))}</span> · 置信 <span class="num">${num(nql.conf,1)}%</span></span>
-    <table style="margin-top:6px">${probBars(nql.probs)}</table>
-    <div class="sub">${esc(nql.rationale||"")} · 训练 ${n.nql?.trained??"--"} 期</div></div>`;
-  if(sg)h+=`<div><b>SG-3 三票杀组</b><span style="float:right">杀 <span class="kill">${esc(sg.kill)}</span> · 双 <span class="pair">${esc((sg.double||[]).join("+"))}</span> · 置信 <span class="num">${num(sg.conf,1)}%</span></span>
-    <div class="sub" style="margin-top:6px">${esc(sg.rationale||"")}</div></div>`;
-  $("nova").innerHTML=h;
-}
-function planCard(title,p){
-  if(!p)return `<div class="card"><h3>${title}</h3><div class="empty">计划接口上线后显示</div></div>`;
-  const picks=p.picks||[];
-  const rows=picks.length?picks.map(x=>`<tr><td class="l">${esc(x.label)}</td><td>${num(x.odds)}</td>
-    <td class="${x.ev_per_unit>=0?"pos":"neg"}">${sgn(x.ev_per_unit*100)}%</td>
-    <td>${sgn(x.oos_roi_pct)}%</td><td>${num(x.stake)}</td></tr>`).join("")
-    :'<tr><td colspan="5" class="mut" style="text-align:center">当前空仓 — 观望就是仓位</td></tr>';
-  return `<div class="card"><h3>QuantCore ${title}<span class="r">${esc(p.action||"")} · 合格 ${p.n_qualified??"--"}</span></h3>
-    <table><tr><th>市场</th><th>赔率</th><th>EV</th><th>样本外ROI</th><th>注额</th></tr>${rows}</table>
-    <div class="sub" style="margin-top:8px">总敞口 <span class="num gold">${num(p.exposure)}</span> 元（${num(p.exposure_pct)}% / 本金 ${p.bankroll??10000}）· 模拟口径</div></div>`;
-}
-function renderPlans(plan){
-  $("plans").innerHTML=planCard("普通盘",plan?.pc28)+planCard("高倍盘",plan?.pc28_high);
-  renderEV();
-}
-let evGame="pc28_high";
-document.querySelectorAll("#ev-seg button").forEach(b=>b.onclick=()=>{
-  document.querySelectorAll("#ev-seg button").forEach(x=>x.classList.toggle("on",x===b));evGame=b.dataset.g;renderEV();
-});
-function renderEV(){
-  const t=S.plan?.[evGame]?.top_table;
-  if(!t?.length){$("ev-table").innerHTML='<div class="empty">计划接口上线后显示</div>';return}
-  $("ev-table").innerHTML=`<table><tr><th>市场</th><th>赔率</th><th>胜率</th><th>退本率</th><th>EV/注</th><th>公平赔率</th><th>Kelly</th><th>样本外ROI</th><th>入选</th></tr>
-    ${t.map(x=>`<tr><td class="l">${esc(x.label)}</td><td>${num(x.odds)}</td><td>${pct(x.p_win)}</td><td>${pct(x.p_refund)}</td>
-    <td class="${x.ev_per_unit>=0?"pos":"neg"}">${sgn(x.ev_per_unit*100)}%</td><td>${num(x.fair_odds)}</td><td>${num(x.kelly_pct)}%</td>
-    <td>${sgn(x.oos_roi_pct)}%<span class="mut"> (${x.oos_bets??0})</span></td><td>${x.qualified?'<span class="gold">●</span>':""}</td></tr>`).join("")}</table>`;
-}
-$("fp-run").onclick=()=>{
-  const bank=+$("fp-bank").value||10000, cap=+$("fp-cap").value||300, expPct=+$("fp-exp").value||5;
-  const tp=+$("fp-tp").value||10, sl=+$("fp-sl").value||10;
-  const picks=S.plan?.pc28_high?.picks||[];
-  if(!picks.length){$("fp-out").innerHTML='<div class="empty">QuantCore 当前空仓，无计划可缩放</div>';return}
-  const scale=bank/10000, maxExp=bank*expPct/100;
-  let rows=picks.map(x=>({...x,stake:Math.min(x.stake*scale,cap)}));
-  let total=rows.reduce((s,x)=>s+x.stake,0);
-  if(total>maxExp){const k=maxExp/total;rows.forEach(x=>x.stake*=k);total=maxExp}
-  $("fp-out").innerHTML=`<table><tr><th>市场</th><th>赔率</th><th>EV</th><th>计划注额</th><th>占本金</th></tr>
-    ${rows.map(x=>`<tr><td class="l">${esc(x.label)}</td><td>${num(x.odds)}</td><td class="pos">${sgn(x.ev_per_unit*100)}%</td>
-    <td>${num(x.stake)}</td><td>${num(x.stake/bank*100)}%</td></tr>`).join("")}</table>
-    <div class="sub" style="margin-top:8px">总敞口 <span class="num gold">${num(total)}</span> 元 · 止盈线 <span class="num pos">+${num(bank*tp/100,0)}</span> · 止损线 <span class="num neg">-${num(bank*sl/100,0)}</span> · 模拟计划，不构成投注建议</div>`;
-};
-function renderStatus(st){
-  const cfg=st.config||{}, led=st.ledger||{};
-  $("h-dot").className="dot"+(st.alerted?" alert":st.paused||cfg.enabled===false?" paused":"");
-  $("h-push").textContent=st.alerted?"推送告警":cfg.enabled===false?"推送已暂停":"推送正常";
-  const chips=[["official","官方四项"],["astradual","AstraDual双轨"],["quantcore","QuantCore"],["enabled","总开关"]]
-    .map(([k,n])=>`<span class="chip ${cfg[k]?"on":""}">${n} ${cfg[k]?"开":"关"}</span>`).join("");
-  $("push-cfg").innerHTML=`<div class="chips">${chips}</div>
-    <div class="sub" style="margin-top:10px">服务端真实配置，改动用 Bot 指令 /set /off /on。最后播报期 <span class="num">${st.lastPeriod??"--"}</span></div>`;
-  const sys=`<table>
-    <tr><td class="l mut">最后播报期</td><td>${st.lastPeriod??"--"}</td></tr>
-    <tr><td class="l mut">账本期数</td><td>${led.periods??"--"}（已结算 ${led.settledPeriods??"--"}）</td></tr>
-    <tr><td class="l mut">模拟盈亏</td><td class="${(led.pnl??0)>=0?"pos":"neg"}">${led.pnl!=null?sgn(led.pnl):"--"}</td></tr>
-    <tr><td class="l mut">落库开奖</td><td>${st.db?.draws??"--"} 期</td></tr>
-    <tr><td class="l mut">最后检查</td><td>${esc(String(st.lastNotifyAt||"--").replace("T"," ").slice(0,19))}</td></tr></table>`;
-  $("sys-mini").innerHTML=sys;$("sys-full").innerHTML=sys;
-  renderLedger(led);
-  renderHistOfficial(st);
-}
-function renderLedger(led){
-  if(!led||!led.periods){$("ledger-cards").innerHTML='<div class="card"><div class="empty">账本暂无数据</div></div>';return}
-  const qc=led.quantcore||{}, ad=led.astradual||{};
-  $("ledger-cards").innerHTML=[
-    ["账本期数",led.periods,`已结算 ${led.settledPeriods} · 待结算 ${led.pendingPeriods??0}`],
-    ["模拟盈亏",`<span class="${led.pnl>=0?"pos":"neg"}">${sgn(led.pnl)}</span>`,"元 · QuantCore 模拟账"],
-    ["最大回撤",`<span class="neg">-${num(led.maxDrawdown)}</span>`,"元"],
-    ["官方杀组",pct(led.official?.["杀组"]?.rate),`基准 76.9% · ${led.official?.["杀组"]?.hits}/${led.official?.["杀组"]?.total}`],
-  ].map(([k,v,s])=>`<div class="card"><h3>${k}</h3><div class="big">${v}</div><div class="sub">${s}</div></div>`).join("");
-  const base={"单双":.5,"大小":.5,"双组":.538,"杀组":.769};
-  $("ledger-official").innerHTML=`<table><tr><th>项目</th><th style="text-align:left">命中率</th><th>数值</th><th>样本</th></tr>
-    ${Object.keys(base).map(k=>{const o=led.official?.[k]||{};return `<tr><td class="l">${k}</td>
-      <td><div class="bar"><i style="width:${(o.rate||0)*100}%"></i><span class="base" style="left:${base[k]*100}%"></span></div></td>
-      <td>${pct(o.rate)}</td><td class="mut">${o.hits??0}/${o.total??0}</td></tr>`}).join("")}</table>
-    <div class="sub" style="margin-top:8px">样本 ${led.settledPeriods} 期，波动大；杀组/双组与基准差在 ±3pp 内属正常噪声。</div>`;
-  $("ledger-qc").innerHTML=`<table>
-    <tr><td class="l mut">QuantCore 注数</td><td>${qc.picks??"--"}</td></tr>
-    <tr><td class="l mut">胜 / 退本 / 负</td><td>${qc.wins??0} / ${qc.refunds??0} / ${qc.losses??0}</td></tr>
-    <tr><td class="l mut">总投注（模拟）</td><td>${num(qc.staked)}</td></tr>
-    <tr><td class="l mut">模拟盈亏</td><td class="${(qc.pnl??0)>=0?"pos":"neg"}">${qc.pnl!=null?sgn(qc.pnl):"--"}</td></tr>
-    <tr><td class="l mut">AstraDual 🀄组/🀄杀/❌</td><td>${ad.pair??0} / ${ad.kill??0} / ${ad.miss??0}</td></tr>
-    <tr><td class="l mut">双轨组率 / 杀或组率</td><td>${pct(ad.pairRate)} / ${pct(ad.killOrPairRate)}</td></tr></table>
-    <div class="sub" style="margin-top:8px">模拟口径，未与实际平台规则核对；高波动不等于稳定优势。</div>`;
-}
-/* 历史命中榜（history.json：4346 期走步） */
-function renderHistory(j){
-  const rows=[...(j?.algorithms||[])].sort((a,b)=>(b.killRate??0)-(a.killRate??0));
-  if(!rows.length)throw new Error("empty");
-  S.histById=Object.fromEntries(rows.map(r=>[r.id,r]));
-  const d=j.data||{}, base=j.baselines||{kill:.769,pair:.538};
-  const baseRate=S.histById.structural_baseline?.killRate??base.kill;
-  $("hist-note").textContent=`${d.evaluated??4346} 期历史走步（${d.evalFirstNbr??"3520885"}–${d.lastNbr??"3525584"}）· 杀组理论基准 ${pct(base.kill)} · 双组理论基准 ${pct(base.pair)} · 与基准算法差为相对固定杀大单的实际命中差`;
-  $("hist-board").innerHTML=`<table><tr><th>排名</th><th>算法</th><th>杀组命中率</th><th>杀中 / 期数</th><th>双组命中率</th><th>近2000期杀组</th><th>与基准算法差</th></tr>
-    ${rows.map((r,i)=>{const diff=(r.killRate-baseRate)*100,isBase=r.id==="structural_baseline";
-      return `<tr class="${isBase?"base-row":""}">
-      <td><span class="rank ${i<3?"top":""}">${i+1}</span></td>
-      <td class="l"><b>${esc(r.name)}</b>${isBase?'<span class="base-badge">基准</span>':`<span class="tag">${esc(r.tag||"")}</span>`}</td>
-      <td><span class="hist-rate">${pct(r.killRate)}</span></td>
-      <td class="mut">${r.killHits??"--"} / ${r.n??"--"}</td>
-      <td>${pct(r.pairRate)}</td>
-      <td>${pct(r.recent?.killRate)}</td>
-      <td class="${diff>0.005?"pos":diff<-0.005?"neg":"mut"}">${isBase?"—":sgn(diff)+"pp"}</td></tr>`}).join("")}</table>
-    <div class="sub" style="margin-top:10px">历史走步：每期只用当期之前数据预测。排名高低含随机波动，与基准差在 ±1pp 内基本属噪声，显著性看算法页审核。</div>`;
-  if(S.algo)renderAlgos();
+function renderDashboard(){
+ const st=S.status,h=S.hits;
+ if(h){const last=h.official.find(o=>o.settled),p=h.periods[0];
+  if(last&&p){const oh=Object.values(last.hits||{}).filter(Boolean).length;
+   const ah=Object.values(p.kills||{}).filter(k=>k.hit).length,at=Object.keys(p.kills||{}).length;
+   $('lastResult').innerHTML=`<div><div class="cardtitle"><span class="iconbox">◉</span>上期开奖 · 真实结果</div>
+   <div class="balls">${p.nums.map((n,i)=>`${i?'<span class="muted">+</span>':''}<span class="ball">${n}</span>`).join('')}<span class="muted">=</span><span class="sum mono">${p.sum}</span><span class="shape">${p.combo}</span></div>
+   <div class="metric-label">第 ${p.nbr} 期 · ${esc(p.time)} · 结果已结算</div></div>
+   <div class="hit-summary"><div><strong class="${oh>=3?'ok':''}">${oh}/4</strong><small>官方命中</small></div>
+   <div><strong class="${ah>=at/2?'ok':'bad'}">${ah}/${at}</strong><small>算法命中</small></div></div>`;}
+  const nx=h.official.find(o=>!o.settled);
+  if(nx){const o=nx.official||{};
+   $('heroCard').innerHTML=`<div class="cardhead"><div><div class="eyebrow">OFFICIAL FORECAST · NEXT PERIOD</div>
+   <div class="cardtitle">官方下期预测 <span class="pill live">第 ${nx.nbr} 期</span></div></div>
+   <span class="muted" style="font-size:10px">pc28.help 官方 · 账本逐期验证</span></div>
+   <div class="forecast-grid">
+   <div class="forecast-item"><span>单双预测</span><strong>${esc(o['单双'])}</strong></div>
+   <div class="forecast-item"><span>大小预测</span><strong>${esc(o['大小'])}</strong></div>
+   <div class="forecast-item"><span>双组预测</span><strong>${esc(String(o['双组']||'').replace(/[,，]/g,' + '))}</strong></div>
+   <div class="forecast-item kill"><span>杀组预测</span><strong>${esc(o['杀组'])}</strong></div></div>
+   <div class="hero-foot"><span>播报 ${new Date(nx.at).toLocaleTimeString('zh-CN',{hour12:false})}</span><span>状态：等待开奖验证</span></div>`;}}
+ if(st){const L=st.ledger||{};
+  $('systemCard').innerHTML=`<div class="cardhead"><div class="cardtitle"><span class="iconbox purple">⌁</span>系统运行状态</div><span class="status-tag">${st.alerted?'异常':'运行中'}</span></div>
+  <div class="status-list">
+  <div class="status-row"><span>数据同步</span><b class="ok">正常 · 3.5 分钟周期</b></div>
+  <div class="status-row"><span>开奖落库</span><b class="mono">${st.db?.draws||'—'} 期</b></div>
+  <div class="status-row"><span>Telegram 推送</span><b class="${st.config?.enabled===false?'bad':'ok'}">${st.config?.enabled===false?'已暂停':'已连接'}</b></div>
+  <div class="status-row"><span>账本</span><b class="mono">${L.periods||0} 期 · 已结算 ${L.settledPeriods||0}</b></div>
+  <div class="status-row"><span>最近播报</span><b class="mono">${st.lastNotifyAt?new Date(st.lastNotifyAt).toLocaleTimeString('zh-CN',{hour12:false}):'—'}</b></div></div>`;}
+ // 三卡
+ const f=S.forecast,n=S.nova;
+ if(f||n){const nql=n?.nql?.nova,sg=n?.sg3?.sg;
+  const probs=o=>o?Object.entries(o).map(([k,v])=>`<div class="probrow"><span>${k}</span><div class="track"><i style="width:${v*2.6}%"></i></div><b class="mono">${v}%</b></div>`).join(''):'';
+  $('threeCards').innerHTML=`
+  <div class="card"><div class="cardhead"><div class="cardtitle"><span class="iconbox blue">⇄</span>AstraDual 双轨快报</div><span class="muted">01</span></div>
+   <div class="mini-value" style="font-size:17px">${esc(f?.nextLine||'—')} <span class="muted" style="font-size:11px">待开</span></div>
+   <pre class="pre" style="margin-top:10px">${esc((f?.lines||[]).join('
+'))}</pre>
+   <div class="mini-caption">🀄组 ${f?.pairs??'—'} · 🀄杀 ${f?.kills??'—'} · ❌ ${f?.misses??'—'}</div></div>
+  <div class="card"><div class="cardhead"><div class="cardtitle"><span class="iconbox purple">N</span>NQL 在线学习</div><span class="muted">02</span></div>
+   <div class="mini-value">杀 ${esc(nql?.kill)} <span style="font-size:13px" class="muted">双组 ${esc((nql?.double||[]).join('+'))}</span></div>${probs(nql?.probs)}
+   <div class="mini-caption">置信 ${nql?.conf??'—'} · 训练 ${n?.nql?.trained??'—'} 期</div></div>
+  <div class="card"><div class="cardhead"><div class="cardtitle"><span class="iconbox orange">S</span>SG-3 三票杀组</div><span class="muted">03</span></div>
+   <div class="mini-value">杀 ${esc(sg?.kill)} <span style="font-size:13px" class="muted">双组 ${esc((sg?.double||[]).join('+'))}</span></div>${probs(sg?.probs)}
+   <div class="mini-caption">${esc(sg?.rationale||'')}</div></div>`;}
+ // 投票
+ const a=S.algorithms;
+ if(a){const kv=Object.entries(a.killVotes||{}).sort((x,y)=>y[1]-x[1]),tot=kv.reduce((s,x)=>s+x[1],0);
+  const colors=['var(--red)','#65716d','#f4b75f','#79aaff'];
+  $('voteCard').innerHTML=`<div class="cardhead"><div class="cardtitle"><span class="iconbox">▥</span>28 算法投票 · 杀组分布</div><span class="muted" style="font-size:10px">共 ${tot} 票</span></div>
+  <div style="display:flex;align-items:baseline;gap:8px"><strong style="font:700 30px var(--mono)">${kv[0]?.[1]||0}</strong><span class="muted" style="font-size:11px">票 · 杀${kv[0]?.[0]||'—'}</span></div>
+  <div class="vote-bar">${kv.map(([k,v],i)=>`<i style="width:${v/tot*100}%;background:${colors[i%4]}"></i>`).join('')}</div>
+  <div class="vote-legend">${kv.map(([k,v])=>`<span><b>杀${k} ${v}</b></span>`).join('')}</div>`;
+  $('voteConsensus').innerHTML=`<div class="cardhead"><div class="cardtitle"><span class="iconbox purple">▥</span>投票共识</div></div>
+  <div class="metric">${kv.map(x=>x[1]).join(' : ')}</div>
+  <div class="vote-bar">${kv.map(([k,v],i)=>`<i style="width:${v/tot*100}%;background:${colors[i%4]}"></i>`).join('')}</div>
+  <div class="vote-legend">${kv.map(([k,v])=>`<span><b>杀${k} · ${v} 票</b></span>`).join('')}</div>
+  <div class="mini-caption" style="margin-top:10px">双组票：${Object.entries(a.pairVotes||{}).map(([k,v])=>k+' '+v).join(' · ')}</div>`;
+  $('algoMetrics').innerHTML=`<div class="card"><div class="metric">${a.count}</div><div class="metric-label">在线算法</div></div>
+  <div class="card"><div class="metric">${kv[0]?.[1]||0}<span style="font-size:16px;color:#7e8b84"> 票</span></div><div class="metric-label">主流杀组：${kv[0]?.[0]||'—'}</div></div>
+  <div class="card"><div class="metric ok">${tot?pct(kv[0][1]/tot):'—'}</div><div class="metric-label">投票集中度</div></div>`;}
+ // QuantCore + EV
+ const pl=S.plan;
+ if(pl){const card=(t,p)=>`<div><div class="mini-caption">${t}</div><div class="mini-value">${esc(p?.action||'—')}</div>
+   <div class="mini-caption">${p?.picks?.length?p.picks.map(x=>`${x.label} ${x.stake}元`).join(' · '):'无合格信号 · 等待入场条件'}</div></div>`;
+  $('quantCard').innerHTML=`<div class="cardhead"><div class="cardtitle"><span class="iconbox orange">◈</span>QuantCore 资金计划</div><span class="pill">本金 ${pl.pc28?.bankroll||10000}</span></div>
+  <div class="grid g2">${card('普通盘',pl.pc28)}${card('高倍盘',pl.pc28_high)}</div>
+  <div class="hero-foot"><span>总敞口 ${(pl.pc28?.exposure||0)+(pl.pc28_high?.exposure||0)} 元</span><span class="ok">模拟账 · 未接真实平台</span></div>`;
+  const rows=(pl.pc28_high?.top_table||[]).slice(0,12);
+  $('evCard').innerHTML=`<div class="cardhead"><div class="cardtitle"><span class="iconbox blue">⌁</span>市场 EV 观察 · 高倍盘</div><span class="muted" style="font-size:10px">理论值</span></div>
+  <div class="table-wrap"><table><thead><tr><th>玩法</th><th>赔率</th><th>胜率</th><th>EV</th><th>Kelly</th><th>入选</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td>${esc(r.label)}</td><td class="mono">${r.odds}</td><td class="mono">${pct(r.p_win)}</td>
+  <td class="mono ${r.ev_per_unit>0?'ok':'bad'}">${r.ev_per_unit>0?'+':''}${pct(r.ev_per_unit,2)}</td>
+  <td class="mono">${r.kelly_pct?r.kelly_pct.toFixed(2)+'%':'—'}</td><td>${r.qualified?'<span class="ok">是</span>':'否'}</td></tr>`).join('')}
+  </tbody></table></div><div class="hint">← 表格可左右滑动查看 Kelly / 入选 →</div>`;}
+ const d=S.draws?.draws;
+ if(d){const last=[...d].slice(-8).reverse();
+  $('recentCard').innerHTML=`<div class="cardhead"><div class="cardtitle"><span class="iconbox purple">◷</span>最近开奖</div><span class="muted" style="font-size:10px">最近 ${last.length} 期</span></div>
+  <div class="table-wrap"><table><thead><tr><th>期号</th><th>时间</th><th>开奖号码</th><th>和值</th><th>形态</th></tr></thead><tbody>
+  ${last.map(x=>`<tr><td>${x.nbr}</td><td class="mono">${esc(String(x.time).slice(5,16))}</td><td class="mono">${x.nums.join(' + ')}</td><td class="mono">${x.sum}</td><td class="ok">${x.combo}</td></tr>`).join('')}
+  </tbody></table></div><div class="hint">← 表格可左右滑动 →</div>`;}
 }
 
-/* 真实命中（/api/hits：逐期 ✓✗，次数为主、百分比只作小字） */
-function markHTML(pred,hit){
-  if(hit==null)return `<span class="mark wait">${esc(pred||"--")} ·</span>`;
-  return `<span class="mark ${hit?"ok":"no"}">${esc(pred||"--")}<span class="sym">${hit?"✓":"✗"}</span></span>`;
+function renderHits(){const h=S.hits;if(!h)return;
+ const settled=h.official.filter(o=>o.settled);
+ const killHits=settled.filter(o=>o.hits?.['杀组']).length;
+ const p=h.periods[0],ah=p?Object.values(p.kills).filter(k=>k.hit).length:0,at=p?Object.keys(p.kills).length:0;
+ const best=[...h.algorithms].sort((x,y)=>y.streak-x.streak)[0];
+ $('hitMetrics').innerHTML=`
+ <div class="card"><div class="metric">${killHits}<span style="font-size:17px;color:#7e8b84">/${settled.length}</span></div><div class="metric-label">官方杀组真实命中 · 近 ${settled.length} 期</div></div>
+ <div class="card"><div class="metric ok">${ah}<span style="font-size:17px;color:#7e8b84">/${at}</span></div><div class="metric-label">上期算法命中数</div></div>
+ <div class="card"><div class="metric">${best?.streak>0?best.streak:0}<span style="font-size:17px;color:#7e8b84"> 期</span></div><div class="metric-label">${esc(best?.name)} 当前连中</div></div>`;
+ const cell=(o,k)=>{const v=o.hits?.[k];return `<td>${esc(o.official?.[k])} ${v==null?'':v?'<span class="ok">✓</span>':'<span class="bad">✗</span>'}</td>`;};
+ $('officialRows').innerHTML=h.official.map(o=>`<tr><td>${o.nbr}</td>
+  <td>${o.actual?`${o.actual.nums.join(' + ')} = ${o.actual.sum} <span class="muted">${o.actual.combo}</span>`:'<span class="muted">待开</span>'}</td>
+  ${['单双','大小','双组','杀组'].map(k=>cell(o,k)).join('')}
+  <td>${o.astradual?(o.astradual.outcome==='pair'?'<span class="ok">🀄组</span>':o.astradual.outcome==='kill'?'<span class="ok">🀄杀</span>':'<span class="bad">❌</span>'):'—'}</td>
+  <td class="mono ${o.quantcorePnl>0?'ok':o.quantcorePnl<0?'bad':''}">${o.quantcorePnl==null?'—':money(o.quantcorePnl)}</td></tr>`).join('');
+ $('hitWall').innerHTML=h.algorithms.map(a=>`
+  <div><button class="algo-row" onclick="document.getElementById('det-${a.id}').classList.toggle('open')">
+   <div class="algo-name">${esc(a.name)}</div>
+   <div class="dots">${a.seq.map((v,i)=>`<i class="dot ${v?'y':''} ${i===a.seq.length-1?'latest':''}"></i>`).join('')}</div>
+   <div class="algo-stat">${a.hits}/${a.total}</div>
+   <div class="streak ${a.streak<0?'loss':''}">${a.streak>0?'连中 '+a.streak:a.streak<0?'连错 '+(-a.streak):'—'}</div></button>
+  <div class="algo-detail" id="det-${a.id}"><div class="table-wrap"><table class="mini-table">
+   <thead><tr><th>期号</th><th>开奖</th><th>它杀</th><th>结果</th></tr></thead><tbody>
+   ${h.periods.map(p=>{const k=p.kills[a.id];return k?`<tr><td class="mono">${p.nbr}</td><td>${p.nums.join('+')}=${p.sum} ${p.combo}</td><td>杀${k.kill}</td><td class="${k.hit?'ok':'bad'}">${k.hit?'✓ 中':'✗ 错'}</td></tr>`:'';}).join('')}
+  </tbody></table></div><div class="hint">← 表格可左右滑动 →</div></div></div>`).join('');
 }
-function ballsHTML(nums,sum,combo){
-  return `${(nums||[]).map(n=>`<span class="ball">${esc(n)}</span>`).join("")}<span class="ball sum">${esc(sum??"")}</span> <span class="combo c-${esc(combo||"")}">${esc(combo||"")}</span>`;
-}
-function renderHits(j){
-  const periods=j?.periods||[], algos=j?.algorithms||[], official=j?.official||[];
-  if(!periods.length&&!official.length)throw new Error("empty");
-  /* 决策台顶部：最近一期真实结果条 */
-  const lastOff=official.find(o=>o.settled)||official[0];
-  const lastPer=periods[0];
-  const offHits=lastOff?.hits?Object.values(lastOff.hits).filter(Boolean).length:null;
-  const killVals=lastPer?.kills?Object.values(lastPer.kills):[];
-  const algoHits=killVals.filter(k=>k&&k.hit).length;
-  const act=lastOff?.actual||lastPer||{};
-  $("real-strip").innerHTML=`
-    <div><div class="sub">上期真实结果 · 第 ${esc(lastOff?.nbr||lastPer?.nbr||"--")} 期</div>
-      <div class="rs-main">${ballsHTML(act.nums,act.sum,act.combo)}</div></div>
-    <div class="rs-sep"></div>
-    <div><div class="sub">官方四项中了</div><div><span class="rs-num">${offHits??"--"}</span> <b>/ 4 样</b></div></div>
-    <div class="rs-sep"></div>
-    <div><div class="sub">28 算法杀组中了</div><div><span class="rs-num">${killVals.length?algoHits:"--"}</span> <b>/ ${killVals.length||28} 个</b></div></div>
-    <div style="margin-left:auto" class="sub">逐期明细看「真实命中」页 →</div>`;
-  /* 官方逐期表 */
-  $("real-official").innerHTML=official.length?`<table>
-    <tr><th>期号</th><th style="text-align:left">开奖</th><th>单双</th><th>大小</th><th>双组</th><th>杀组</th><th>双轨</th><th>QuantCore盈亏</th></tr>
-    ${official.map(o=>{
-      const a=o.actual||{}, h=o.hits||{}, off=o.official||{}, ad=o.astradual||{};
-      const cell=k=>o.settled?markHTML(off[k],h[k]):markHTML(off[k],null);
-      const adTxt=ad&&(ad.kill||ad.pair||ad.outcome)
-        ?`杀${esc(ad.kill||"--")} 双${esc(Array.isArray(ad.pair)?ad.pair.join("+"):(ad.pair||"--"))}${ad.outcome?` · <b>${esc(ad.outcome)}</b>`:""}`:"--";
-      const pnl=o.quantcorePnl;
-      return `<tr><td class="num">${esc(o.nbr)}</td>
-        <td class="l">${o.settled?ballsHTML(a.nums,a.sum,a.combo):'<span class="mut">待开</span>'}</td>
-        <td>${cell("单双")}</td><td>${cell("大小")}</td><td>${cell("双组")}</td><td>${cell("杀组")}</td>
-        <td class="l">${adTxt}</td>
-        <td class="${pnl>0?"pos":pnl<0?"neg":"mut"}">${pnl==null?"--":sgn(pnl)}</td></tr>`;
-    }).join("")}</table>`
-    :'<div class="empty">官方逐期数据暂时取不到</div>';
-  /* 28 算法命中墙 */
-  $("real-wall").innerHTML=algos.length?`<div class="algo-wall">${algos.map(a=>{
-    const seq=a.seq||[], total=a.total??seq.length, hits=a.hits??seq.filter(Boolean).length;
-    const streak=a.streak||0;
-    const badge=streak>0?`<span class="streak win">连中 ${streak} 期</span>`
-      :streak<0?`<span class="streak lose">连错 ${-streak} 期</span>`
-      :`<span class="streak flat">—</span>`;
-    const dots=seq.map((v,i)=>`<span class="hdot ${v?"ok":"no"} ${i===seq.length-1?"latest":""}" title="第${i+1}期 ${v?"中":"错"}">${v?"✓":"✗"}</span>`).join("");
-    const detail=periods.map(per=>{
-      const k=per.kills?.[a.id];
-      return `<tr><td class="num">${esc(per.nbr)}</td>
-        <td class="l">${ballsHTML(per.nums,per.sum,per.combo)}</td>
-        <td>${k?`杀 <span class="kill">${esc(k.kill)}</span>`:"--"}</td>
-        <td>${k?markHTML(k.hit?"中":"错",k.hit):"--"}</td></tr>`;
-    }).join("");
-    return `<div class="aw-row">
-      <button class="aw-head" type="button" aria-expanded="false">
-        <span class="aw-name">${esc(a.name||a.id)}<span class="sub">最长连中 ${a.bestStreak??"--"} 期</span></span>
-        <span class="dots">${dots||'<span class="mut">暂无</span>'}</span>
-        <span class="aw-meta"><span class="aw-count">${hits}<small>/${total} 期中</small></span><br>${badge}
-          <span class="sub" style="display:block;margin-top:2px">${total?pct(hits/total,0):""}</span></span>
-      </button>
-      <div class="aw-detail"><div class="scrollx"><table>
-        <tr><th>期号</th><th style="text-align:left">开奖</th><th>它杀什么</th><th>中没中</th></tr>${detail}
-      </table></div></div>
-    </div>`;
-  }).join("")}</div>`
-  :'<div class="empty">算法逐期数据暂时取不到</div>';
-  document.querySelectorAll(".aw-head").forEach(btn=>btn.onclick=()=>{
-    const row=btn.closest(".aw-row"), open=row.classList.toggle("open");
-    btn.setAttribute("aria-expanded",open);
-  });
-}
-function renderHitsFail(){
-  if(S.hits)return;
-  $("real-strip").innerHTML='<div class="empty" style="padding:4px 0">上期真实结果暂时取不到，稍后自动刷新</div>';
-  $("real-official").innerHTML='<div class="empty">官方逐期真实命中暂时取不到，稍后自动刷新</div>';
-  $("real-wall").innerHTML='<div class="empty">28 算法逐期真实命中暂时取不到，稍后自动刷新</div>';
-}
-async function loadHistory(){
-  try{renderHistory(await getJSON("./history.json"))}
-  catch(e){$("hist-board").innerHTML='<div class="empty">历史命中数据（history.json）暂时取不到，稍后刷新再试</div>'}
-}
-function renderHistOfficial(st){
-  if(!$("hist-official"))return;
-  const led=st?.ledger||{}, off=led.official||{}, ad=led.astradual||{};
-  const item=(k,o)=>`<div class="mini-stat"><div class="k">${k}</div><div class="v">${pct(o?.rate)}</div><div class="n">${o?.hits??0}/${o?.total??0} 期</div></div>`;
-  $("hist-official-note").textContent=`账本实测 ${led.settledPeriods??"--"} 期（共记录 ${led.periods??"--"} 期）`;
-  $("hist-official").innerHTML=`<div class="mini-grid">
-    ${item("官方杀组",off["杀组"])}${item("官方双组",off["双组"])}${item("官方单双",off["单双"])}${item("官方大小",off["大小"])}
-    <div class="mini-stat"><div class="k">双轨组率</div><div class="v">${pct(ad.pairRate)}</div><div class="n">${ad.pair??0}/${ad.total??0} 期</div></div>
-    <div class="mini-stat"><div class="k">双轨杀或组</div><div class="v">${pct(ad.killOrPairRate)}</div><div class="n">${(ad.pair??0)+(ad.kill??0)}/${ad.total??0} 期</div></div>
-  </div>
-  <div class="sub" style="margin-top:10px">官方/双轨无历史预测存档，以上为账本上线后逐期实测；样本还小，杀组对照理论基准 76.9%、双组 53.8%。</div>`;
-}
-let algoGroup="all";
-document.querySelectorAll("#algo-seg button").forEach(b=>b.onclick=()=>{
-  document.querySelectorAll("#algo-seg button").forEach(x=>x.classList.toggle("on",x===b));algoGroup=b.dataset.g;renderAlgos();
-});
-function renderAlgos(){
-  const a=S.algo;if(!a)return;
-  $("algo-count").textContent=a.count+" 个算法 · 基准杀组 76.9% / 双组 53.8%";
-  $("vote").innerHTML=voteHTML(a.killVotes);$("vote2").innerHTML=voteHTML(a.killVotes);
-  const list=(a.algorithms||[]).filter(x=>algoGroup==="all"||x.group===algoGroup);
-  const gname={core:"核心",school:"流派",stat:"统计"};
-  $("algo-table").innerHTML=`<table><tr><th>算法</th><th>分组</th><th>杀组</th><th>双组</th><th>置信</th><th style="text-align:left">说明</th></tr>
-    ${list.map(x=>{const conf=x.confidence==null?null:(x.confidence<=1?x.confidence*100:x.confidence);
-      const h=S.histById?.[x.id];
-      return `<tr><td class="l"><b>${esc(x.name)}</b><span class="tag">${esc(x.tag||"")}</span>${h?`<div class="hist-algo">历史杀组 <b>${pct(h.killRate)}</b>（n=${h.n}）</div>`:""}</td>
-      <td class="mut">${gname[x.group]||x.group}</td><td><span class="kill">杀${esc(x.kill||"--")}</span></td>
-      <td><span class="pair">${esc((x.pair||[]).join("+"))}</span></td><td>${conf!=null?num(conf,0)+"%":"--"}</td>
-      <td class="algo-desc">${esc(DESC[x.id]||"")}</td></tr>`}).join("")}</table>`;
-}
-function renderAuditAlgo(j){
-  const rows=j?.results||j?.algorithms||j?.rows;
-  if(!rows?.length){$("audit-algo").innerHTML='<div class="empty">审核接口上线后显示（走步 1000 期）</div>';return}
-  $("audit-algo").innerHTML=`<div class="sub" style="margin-bottom:8px">评估 ${j.evalPeriods??rows[0]?.n??"--"} 期 · 基准 76.9% · p&lt;0.05 才谈显著，多重比较下最高者必然偏高</div>
-    <table><tr><th>算法</th><th>杀组命中</th><th>95% 置信区间</th><th>vs 基准</th><th>p 值</th><th>判定</th></tr>
-    ${rows.map(r=>{const rate=r.killRate??r.rate, lo=r.ciLow??r.ci?.[0], hi=r.ciHigh??r.ci?.[1], p=r.pValue??r.p;
-      return `<tr><td class="l">${esc(r.name||r.id)}</td><td>${pct(rate,2)}</td>
-      <td class="mut">${lo!=null?pct(lo)+" ~ "+pct(hi):"--"}</td>
-      <td class="${rate>=.769?"pos":"neg"}">${rate!=null?sgn((rate-.769)*100)+"pp":"--"}</td>
-      <td>${p!=null?num(p,3):"--"}</td><td class="l">${esc(r.verdict||(p!=null&&p<.05?"显著":"不显著"))}</td></tr>`}).join("")}</table>`;
-}
-function renderData(){
-  const draws=S.draws||[], kj=S.kj||[];
-  const recent=kj.length?kj:draws.slice(-6).reverse();
-  $("recent").innerHTML=recent.length?`<table>${recent.slice(0,6).map(drawRow).join("")}</table>`:'<div class="empty">暂无</div>';
-  const d30=draws.length?draws.slice(-30).reverse():kj;
-  $("draws30").innerHTML=d30.length?`<table><tr><th>期号</th><th>号码</th><th>形态</th><th>时间</th></tr>${d30.map(drawRow).join("")}</table>`:'<div class="empty">暂无</div>';
-  const last100=draws.slice(-100);
-  if(last100.length){
-    $("coldhot").innerHTML=`<table><tr><th>形态</th><th>近100期</th><th>理论</th><th>当前遗漏</th></tr>
-      ${COMBOS.map(c=>{const cnt=last100.filter(d=>d.combo===c).length;
-        let miss=0;for(let i=draws.length-1;i>=0;i--){if(draws[i].combo===c)break;miss++}
-        const theo={"小单":26.9,"大双":26.9,"小双":23.1,"大单":23.1}[c];
-        return `<tr><td class="l"><span class="combo c-${c}">${c}</span></td><td>${cnt}</td><td class="mut">${theo}</td><td class="${miss>=8?"gold":""}">${miss} 期</td></tr>`}).join("")}</table>
-      <div class="sub" style="margin-top:8px">遗漏不改变下一期概率（独立随机），冷热仅作观察。</div>`;
-    const counts=new Array(28).fill(0);draws.forEach(d=>{if(d.sum>=0&&d.sum<=27)counts[d.sum]++});
-    const mx=Math.max(...counts,1);
-    $("sum-dist-r").textContent="落库 "+draws.length+" 期";
-    $("sum-dist").innerHTML=`<div style="display:grid;grid-template-columns:repeat(14,1fr);gap:4px">
-      ${counts.map((c,s)=>`<div style="text-align:center"><div style="height:${Math.round(c/mx*64)+4}px;background:${s>=14?"rgba(245,181,68,.55)":"rgba(110,231,160,.55)"};border-radius:3px 3px 0 0;margin-top:${68-Math.round(c/mx*64)}px"></div>
-      <div class="num" style="font-size:11px;color:var(--mut)">${s}</div><div class="num" style="font-size:10.5px;color:var(--dim)">${c}</div></div>`).join("")}</div>`;
-  }
-  const prob=S.meta?.probability;
-  if(prob)$("prob").innerHTML=`<table><tr><th>形态</th><th>概率</th></tr>
-    ${COMBOS.map(c=>`<tr><td class="l"><span class="combo c-${c}">${c}</span></td><td>${pct(prob.combos?.[c],2)}</td></tr>`).join("")}
-    <tr><td class="l mut">固定杀大单期望</td><td class="gold">76.90%</td></tr>
-    <tr><td class="l mut">双组小单+大双期望</td><td class="gold">53.80%</td></tr></table>`;
-  const a=S.audit;
-  if(a)$("audit-cards").innerHTML=[
-    ["落库期数",a.count,`${a.first??"--"} ~ ${a.last??"--"}`],
-    ["缺期",a.missingCount,a.missingCount?"需回填":"连续完整"],
-    ["自洽错误",(a.sumErrors??0)+(a.comboErrors??0),`和值 ${a.sumErrors??0} · 形态 ${a.comboErrors??0}`],
-    ["卡方 χ²",a.chi2,`临界 40.1 · ${a.distributionOk==null?"样本不足":a.distributionOk?"分布正常":"分布异常"}`],
-  ].map(([k,v,s])=>`<div class="card"><h3>${k}</h3><div class="big">${v}</div><div class="sub">${s}</div></div>`).join("");
-}
-/* 回测（浏览器简化策略，走步：只用当期之前数据） */
-function btKill(strategy,hist){
-  const low=["大单","小双"];
-  if(strategy==="fixed"||hist.length<20)return "大单";
-  const cnt=(arr,c)=>arr.filter(d=>d.combo===c).length;
-  if(strategy==="cold"){
-    const score=c=>cnt(hist.slice(-10),c)*2+cnt(hist.slice(-30),c)-cnt(hist.slice(-100),c)*0.3;
-    return score("大单")>=score("小双")?"大单":"小双";
-  }
-  if(strategy==="anti"){const last=hist[hist.length-1].combo;return low.includes(last)?last:"大单"}
-  if(strategy==="omit"){
-    const miss=c=>{let m=0;for(let i=hist.length-1;i>=0;i--){if(hist[i].combo===c)break;m++}return m};
-    return miss("大单")<=miss("小双")?"大单":"小双";
-  }
-  const exp={"大单":23.1,"小双":23.1};
-  const dev=c=>cnt(hist.slice(-100),c)-exp[c];
-  return dev("大单")>=dev("小双")?"大单":"小双";
-}
-$("bt-run").onclick=()=>{
-  const draws=S.draws||[];
-  const n=Math.min(+$("bt-n").value,Math.max(0,draws.length-100));
-  if(n<20){$("bt-out").innerHTML='<div class="empty">落库数据不足（需 120 期以上），稍后再试</div>';return}
-  const strategy=$("bt-strategy").value;
-  let hit=0;const curve=[];
-  for(let i=draws.length-n;i<draws.length;i++){
-    const kill=btKill(strategy,draws.slice(0,i));
-    if(kill!==draws[i].combo)hit++;
-    curve.push(hit/(i-(draws.length-n)+1));
-  }
-  const rate=hit/n, se=Math.sqrt(rate*(1-rate)/n);
-  const z=(rate-.769)/Math.sqrt(.769*.231/n);
-  $("bt-out").innerHTML=`<div class="grid g4">
-    <div><div class="sub">杀组命中率</div><div class="big">${pct(rate,2)}</div></div>
-    <div><div class="sub">命中 / 期数</div><div class="big">${hit}/${n}</div></div>
-    <div><div class="sub">95% 置信区间</div><div class="big" style="font-size:19px">${pct(rate-1.96*se)}~${pct(rate+1.96*se)}</div></div>
-    <div><div class="sub">vs 基准 76.9%</div><div class="big ${rate>=.769?"pos":"neg"}" style="font-size:19px">${sgn((rate-.769)*100)}pp · z=${num(z)}</div></div></div>
-    <div class="sub" style="margin-top:8px">|z|&lt;1.96 即与基准无显著差异。浏览器简化策略与服务端算法口径可能不同，正式审核看算法页。</div>`;
-  const cv=$("bt-chart");cv.style.display="block";
-  const ctx=cv.getContext("2d"),W=cv.width,H=cv.height,pad=34;
-  ctx.clearRect(0,0,W,H);
-  const lo=Math.min(.70,...curve)-.01,hi=Math.max(.84,...curve)+.01;
-  const X=i=>pad+i/(curve.length-1)*(W-pad-10),Y=v=>H-24-(v-lo)/(hi-lo)*(H-44);
-  ctx.strokeStyle="rgba(255,255,255,.18)";ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(pad,Y(.769));ctx.lineTo(W-10,Y(.769));ctx.stroke();ctx.setLineDash([]);
-  ctx.fillStyle="#f5b544";ctx.font="12px monospace";ctx.fillText("基准 76.9%",pad+4,Y(.769)-6);
-  ctx.strokeStyle="#6ee7a0";ctx.lineWidth=2;ctx.beginPath();
-  curve.forEach((v,i)=>i?ctx.lineTo(X(i),Y(v)):ctx.moveTo(X(i),Y(v)));ctx.stroke();ctx.lineWidth=1;
-  ctx.fillStyle="#9aa39e";ctx.fillText(pct(hi,0),4,Y(hi)+4);ctx.fillText(pct(lo,0),4,Y(lo)+4);
-};
-document.querySelectorAll("[data-copy]").forEach(b=>b.onclick=async()=>{
-  try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent="已复制";setTimeout(()=>b.textContent="复制",1500)}catch{}
-});
 
-async function loadAll(){
-  const jobs=[
-    ["preview",getJSON(HELP+"/preview.json"),renderPreview],
-    ["kj",getJSON(HELP+"/kj.json?nbr=30"),j=>{S.kj=j.data||[];renderData()}],
-    ["status",getJSON(API+"/api/status"),j=>{S.status=j;renderStatus(j)}],
-    ["algo",getJSON(API+"/api/algorithms"),j=>{S.algo=j;renderAlgos()}],
-    ["plan",getJSON(API+"/api/plan"),j=>{S.plan=j;renderPlans(j)}],
-    ["forecast",getJSON(API+"/api/forecast"),j=>{S.forecast=j;renderForecast(j)}],
-    ["nova",getJSON(API+"/api/nova"),j=>{S.nova=j;renderNova(j)}],
-    ["auditAlgo",getJSON(API+"/api/audit-algorithms"),renderAuditAlgo],
-    ["audit",getJSON(API+"/api/audit"),j=>{S.audit=j;renderData()}],
-    ["meta",getJSON(API+"/api/meta"),j=>{S.meta=j;renderData()}],
-    ["draws",getJSON(API+"/api/draws?limit=500"),j=>{S.draws=j.draws||[];renderData()}],
-    ["hits",getJSON(API+"/api/hits?limit=50"),j=>{S.hits=j;renderHits(j)}],
-  ];
-  await Promise.allSettled(jobs.map(async([,p,fn])=>{try{fn(await p)}catch(e){}}));
-  if(!S.plan)renderPlans(null);
-  if(!S.forecast)renderForecast(null);
-  if(!S.nova)renderNova(null);
-  if(!S.hits)renderHitsFail();
+function renderHistory(){const hs=S.history;if(!hs)return;
+ const list=[...hs.algorithms].sort((x,y)=>y.killRate-x.killRate);
+ const base=hs.algorithms.find(a=>a.id==='structural_baseline');
+ $('historyBox').innerHTML=`<div class="table-wrap"><table><thead><tr><th>排名</th><th>算法</th><th>杀组命中</th><th>次数</th><th>双组命中</th><th>近2000期</th><th>与基准差</th></tr></thead><tbody>
+ ${list.map((a,i)=>`<tr${a.id==='structural_baseline'?' style="background:#f4b75f14"':''}><td>${i+1}</td>
+  <td>${esc(a.name)}${a.id==='structural_baseline'?' <span class="pill warn" style="padding:2px 7px">基准</span>':''}</td>
+  <td class="mono ok" style="font-size:14px">${pct(a.killRate)}</td><td class="mono">${a.killHits}/${a.n}</td>
+  <td class="mono">${pct(a.pairRate)}</td><td class="mono">${pct(a.recent?.killRate)}</td>
+  <td class="mono ${base&&a.killRate>base.killRate?'ok':'bad'}">${base?((a.killRate-base.killRate)*100>=0?'+':'')+((a.killRate-base.killRate)*100).toFixed(2)+'pp':'—'}</td></tr>`).join('')}
+ </tbody></table></div><div class="hint">← 表格可左右滑动 →</div>
+ <div class="mini-caption" style="margin-top:9px">${hs.data.evaluated} 期历史走步（${hs.data.evalFirstNbr}–${hs.data.lastNbr}）· 杀组理论基准 76.9% · 双组 53.8% · ±1pp 内属噪声</div>`;
+ // 审核卡
+ $('auditCard').innerHTML=`<div class="cardhead"><div class="cardtitle"><span class="iconbox orange">✓</span>算法审核状态</div></div>
+ <div class="status-list">
+ <div class="status-row"><span>历史走步样本</span><b class="mono">${hs.data.evaluated} 期</b></div>
+ <div class="status-row"><span>显著优于基准</span><b class="bad">无（审计结论）</b></div>
+ <div class="status-row"><span>榜首</span><b>${esc(list[0].name)} ${pct(list[0].killRate)}</b></div>
+ <div class="status-row"><span>基准（固定杀大单）</span><b class="mono">${pct(base?.killRate)}</b></div>
+ <div class="status-row"><span>未来函数检查</span><b class="ok">28/28 通过</b></div></div>`;
+ renderAlgoCards();
 }
-loadHistory();loadAll();setInterval(loadAll,15000);
+
+function renderAlgoCards(){const a=S.algorithms;if(!a)return;
+ const f=$('algoFilter').value;
+ const hitMap=Object.fromEntries((S.hits?.algorithms||[]).map(x=>[x.id,x]));
+ const histMap=Object.fromEntries((S.history?.algorithms||[]).map(x=>[x.id,x]));
+ $('algoCards').innerHTML=a.algorithms.filter(x=>f==='all'||(f==='kill'&&x.kill==='大单')||(f==='other'&&x.kill!=='大单'))
+ .map(x=>{const hm=hitMap[x.id],hs=histMap[x.id];return `<div class="algo-card">
+  <div class="top"><strong>${esc(x.name)}</strong><span class="confidence">${x.confidence!=null?pct(x.confidence,0):''}</span></div>
+  <div class="algo-pred"><span class="tag kill">杀${x.kill}</span><span class="tag">双组 ${(x.pair||[]).join('+')}</span></div>
+  <small>${esc(x.tag||'')} · 近50期 <b class="ok">${hm?hm.hits+'/'+hm.total:'—'}</b>${hm?(hm.streak>0?' · 连中 '+hm.streak:hm.streak<0?' · 连错 '+(-hm.streak):''):''}<br>
+  历史杀组 ${hs?pct(hs.killRate)+'（n='+hs.n+'）':'—'}</small></div>`;}).join('');}
+
+function renderLedger(){const st=S.status,h=S.hits;if(!st)return;const L=st.ledger||{},q=L.quantcore||{};
+ $('ledgerKpis').innerHTML=`
+ <div class="ledger-kpi"><strong class="${L.pnl>=0?'ok':'bad'}">${money(L.pnl)}</strong><small>累计模拟盈亏（元）</small></div>
+ <div class="ledger-kpi"><strong>${(q.staked||0).toFixed(2)}</strong><small>累计投入 · ${q.picks||0} 注（胜${q.wins||0}/退${q.refunds||0}/负${q.losses||0}）</small></div>
+ <div class="ledger-kpi"><strong>${L.settledPeriods||0}</strong><small>已结算期数 · 最大回撤 ${(L.maxDrawdown||0).toFixed(2)}</small></div>`;
+ if(h){const settled=[...h.official].filter(o=>o.settled).reverse();
+  let cum=0;const pts=settled.map(o=>cum+=(o.quantcorePnl||0));
+  const min=Math.min(0,...pts),max=Math.max(0,...pts),rg=(max-min)||1;
+  const path=pts.map((v,i)=>`${(i/(pts.length-1||1)*100).toFixed(1)},${(92-(v-min)/rg*84).toFixed(1)}`).join(' ');
+  $('curveCard').innerHTML=`<div class="cardhead"><div class="cardtitle"><span class="iconbox">⌁</span>累计盈亏曲线</div><span class="pill">近 ${settled.length} 期</span></div>
+  <svg viewBox="0 0 100 100" preserveAspectRatio="none" style="width:100%;height:180px">
+   <line x1="0" y1="${92-(0-min)/rg*84}" x2="100" y2="${92-(0-min)/rg*84}" stroke="#ffffff22" stroke-dasharray="2 2"/>
+   <polyline points="${path}" fill="none" stroke="#6ee7a0" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>
+  <div class="chart-labels"><span>${settled[0]?.nbr||''}</span><span>区间盈亏 ${money(cum)}</span><span>${settled[settled.length-1]?.nbr||''}</span></div>`;
+  const byDay={};settled.forEach(o=>{const d=new Date(o.at).toLocaleDateString('zh-CN');byDay[d]=byDay[d]||{n:0,pnl:0,kill:0};byDay[d].n++;byDay[d].pnl+=o.quantcorePnl||0;if(o.hits?.['杀组'])byDay[d].kill++;});
+  $('dailyCard').innerHTML=`<div class="cardhead"><div class="cardtitle"><span class="iconbox purple">▤</span>每日统计</div></div>
+  <div class="table-wrap"><table class="mini-table"><thead><tr><th>日期</th><th>期数</th><th>官方杀组中</th><th>盈亏</th></tr></thead><tbody>
+  ${Object.entries(byDay).reverse().map(([d,v])=>`<tr><td>${d}</td><td class="mono">${v.n}</td><td class="mono">${v.kill}/${v.n}</td><td class="mono ${v.pnl>0?'ok':v.pnl<0?'bad':''}">${money(v.pnl)}</td></tr>`).join('')}
+  </tbody></table></div>`;
+  $('settleCard').innerHTML=`<div class="cardhead"><div class="cardtitle"><span class="iconbox orange">◷</span>逐期结算</div></div>
+  <div class="table-wrap"><table class="mini-table"><thead><tr><th>期号</th><th>开奖</th><th>官方中</th><th>盈亏</th></tr></thead><tbody>
+  ${h.official.filter(o=>o.settled).slice(0,20).map(o=>`<tr><td class="mono">${o.nbr}</td><td>${o.actual.sum} ${o.actual.combo}</td>
+   <td class="mono">${Object.values(o.hits||{}).filter(Boolean).length}/4</td>
+   <td class="mono ${o.quantcorePnl>0?'ok':o.quantcorePnl<0?'bad':''}">${money(o.quantcorePnl)}</td></tr>`).join('')}
+  </tbody></table></div><div class="hint">← 表格可左右滑动 →</div>`;}}
+
+function renderData(){const d=S.draws?.draws;if(!d?.length)return;
+ const combos=['大单','大双','小单','小双'],cnt=Object.fromEntries(combos.map(c=>[c,0]));
+ const sums=Array(28).fill(0),omit=Object.fromEntries(combos.map(c=>[c,0]));
+ d.forEach(x=>{cnt[x.combo]++;sums[x.sum]++;});
+ [...d].reverse().forEach(x=>{combos.forEach(c=>{if(omit[c]===0&&x.combo!==c)omit[c]=-1;});});
+ // 遗漏：从最新往回数
+ combos.forEach(c=>{let n=0;for(let i=d.length-1;i>=0;i--){if(d[i].combo===c)break;n++;}omit[c]=n;});
+ $('distCard').innerHTML=`<div class="cardhead"><div class="cardtitle"><span class="iconbox">▥</span>四形态分布</div><span class="muted" style="font-size:10px">近 ${d.length} 期</span></div>
+ <div class="dist">${combos.map(c=>`<div class="distrow"><span>${c}</span><div class="track"><i style="width:${cnt[c]/d.length*100*2.4}%"></i></div><b class="mono">${cnt[c]} · ${pct(cnt[c]/d.length,0)}</b></div>`).join('')}</div>`;
+ $('omitCard').innerHTML=`<div class="cardhead"><div class="cardtitle"><span class="iconbox purple">◌</span>冷热遗漏</div><span class="muted" style="font-size:10px">当前遗漏期数</span></div>
+ <div class="dist">${combos.map(c=>`<div class="distrow"><span>${c}</span><div class="track"><i style="width:${Math.min(100,omit[c]*9)}%"></i></div><b class="mono">${omit[c]} 期未出</b></div>`).join('')}</div>`;
+ const mx=Math.max(...sums);
+ $('sumChart').innerHTML=sums.map((v,i)=>`<i class="bar" title="和值 ${i}：${v} 次" style="height:${Math.max(3,v/mx*100)}%"></i>`).join('');}
+
+function renderSettings(){const st=S.status;if(!st)return;const c=st.config||{};
+ const algoName=c.algoId==='vote'?'28算法投票共识':c.algoId==='off'?'关闭':(S.algorithms?.algorithms.find(a=>a.id===c.algoId)?.name||c.algoId);
+ const row=(t,p,on)=>`<div class="setting"><div><strong>${t}</strong><p>${p}</p></div><button class="switch ${on?'on':''}" disabled aria-label="${t}"></button></div>`;
+ $('pushCfgCard').innerHTML=`<div class="cardhead"><div class="cardtitle"><span class="iconbox">◉</span>推送配置</div><span class="status-tag">真实状态</span></div>
+ ${row('启用 Telegram 推送','@XingshusfBot · 每期播报',c.enabled!==false)}
+ ${row('官方四项','单双/大小/双组/杀组',c.official)}
+ ${row('AstraDual 双轨','双轨快报',c.astradual)}
+ ${row('QuantCore 信号','赔率计划（模拟）',c.quantcore)}
+ <div class="setting"><div><strong>当前推送算法</strong><p>${esc(algoName)}</p></div><span class="pill live">${esc(c.algoId||'vote')}</span></div>
+ <div class="mini-caption" style="margin-top:12px;line-height:1.9">切换方式：在 Telegram 给 @XingshusfBot 发<br>
+ <span class="mono">/algo</span> 看列表 · <span class="mono">/algo vote</span> 投票共识 · <span class="mono">/algo 算法id</span> 单个算法 · <span class="mono">/algo off</span> 关闭<br>
+ <span class="mono">/set official,astradual,quantcore</span> 切换推送段 · <span class="mono">/off</span> 暂停 · <span class="mono">/on</span> 恢复</div>`;}
+
+function renderAll(){renderTop();renderDashboard();renderHits();renderHistory();renderAlgoCards();renderLedger();renderData();renderSettings();}
+
+let loading=false;
+async function refreshAll(manual){
+ if(loading)return;loading=true;
+ const jobs=[['status',API+'/api/status'],['algorithms',API+'/api/algorithms'],['hits',API+'/api/hits?limit=50'],
+  ['plan',API+'/api/plan'],['forecast',API+'/api/forecast'],['nova',API+'/api/nova'],
+  ['draws',API+'/api/draws?limit=500'],['history','./history.json']];
+ const res=await Promise.allSettled(jobs.map(([,u])=>getJSON(u)));
+ let failed=[];
+ res.forEach((r,i)=>{if(r.status==='fulfilled')S[jobs[i][0]]=r.value;else failed.push(jobs[i][0]);});
+ const bar=$('errBar');
+ if(failed.length){bar.style.display='block';bar.textContent='⚠ 部分数据暂时取不到（'+failed.join('、')+'），已保留上次数据，15 秒后自动重试。';}
+ else bar.style.display='none';
+ try{renderAll();}catch(e){console.error(e);}
+ loading=false;
+}
+refreshAll();
+setInterval(()=>refreshAll(),15000);
+
 </script>
-</body>
-</html>
+</body></html>
