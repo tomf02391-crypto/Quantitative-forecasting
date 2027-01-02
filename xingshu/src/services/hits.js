@@ -3,10 +3,19 @@ import { allAlgorithms } from "../algorithms/registry.js";
 import { getDraws } from "../data/store.js";
 import { ledger } from "./broadcast.js";
 
-let cache = null;
+let cache = null, refreshing = null;
 export async function recentHits(limit = 50) {
   const now = Date.now();
-  if (cache && now - cache.at < 60000 && cache.limit === limit) return cache.data;
+  if (cache && cache.limit === limit) {
+    if (now - cache.at >= 90000 && !refreshing)
+      refreshing = computeHits(limit).then(d => { cache = { at: Date.now(), limit, data: d }; }).catch(()=>{}).finally(()=>refreshing=null);
+    return cache.data; // stale-while-revalidate，永不阻塞页面
+  }
+  const data = await computeHits(limit);
+  cache = { at: Date.now(), limit, data };
+  return data;
+}
+async function computeHits(limit = 50) {
   const draws = await getDraws(600);
   const algos = allAlgorithms();
   const start = Math.max(100, draws.length - limit);
@@ -41,7 +50,5 @@ export async function recentHits(limit = 50) {
       astradual: e.result?.astradual || null, quantcorePnl: e.result?.pnl ?? null,
     }));
   } catch {}
-  const data = { periods: periods.reverse(), algorithms: Object.values(perAlgo), official: official.reverse() };
-  cache = { at: now, limit, data };
-  return data;
+  return { periods: periods.reverse(), algorithms: Object.values(perAlgo), official: official.reverse() };
 }

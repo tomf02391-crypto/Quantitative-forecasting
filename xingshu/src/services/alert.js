@@ -36,8 +36,19 @@ export class PushMonitor {
     return this.check();
   }
 
+  // BCLC 维护窗：夏令时北京19:00-19:30 / 冬令时20:00-20:30，期间无开奖不告警
+  inMaintenance() {
+    const now = new Date(this.now());
+    const van = new Intl.DateTimeFormat("en-US",{timeZone:"America/Vancouver",timeZoneName:"shortOffset"}).format(now);
+    const dst = van.includes("GMT-7");
+    const bj = new Date(now.getTime() + 8*3600e3);
+    const mins = bj.getUTCHours()*60 + bj.getUTCMinutes();
+    const start = dst ? 19*60 : 20*60;
+    return mins >= start - 5 && mins <= start + 40;
+  }
   check() {
     if (this.paused || this.alerted) return null;
+    if (this.inMaintenance()) { this.lastAdvanceAt = this.now(); return null; }
     const stale = this.now() - this.lastAdvanceAt;
     if (stale >= this.staleMs) {
       this.alerted = true;
