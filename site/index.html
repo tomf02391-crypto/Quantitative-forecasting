@@ -226,8 +226,7 @@ function renderDashboard(){
   $('threeCards').innerHTML=`
   <div class="card"><div class="cardhead"><div class="cardtitle"><span class="iconbox blue">⇄</span>AstraDual 双轨快报</div><span class="muted">01</span></div>
    <div class="mini-value" style="font-size:17px">${esc(f?.nextLine||'—')} <span class="muted" style="font-size:11px">待开</span></div>
-   <pre class="pre" style="margin-top:10px">${esc((f?.lines||[]).join('
-'))}</pre>
+   <pre class="pre" style="margin-top:10px">${esc((f?.lines||[]).join('\n'))}</pre>
    <div class="mini-caption">🀄组 ${f?.pairs??'—'} · 🀄杀 ${f?.kills??'—'} · ❌ ${f?.misses??'—'}</div></div>
   <div class="card"><div class="cardhead"><div class="cardtitle"><span class="iconbox purple">N</span>NQL 在线学习</div><span class="muted">02</span></div>
    <div class="mini-value">杀 ${esc(nql?.kill)} <span style="font-size:13px" class="muted">双组 ${esc((nql?.double||[]).join('+'))}</span></div>${probs(nql?.probs)}
