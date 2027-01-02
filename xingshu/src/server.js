@@ -5,10 +5,13 @@ import { config } from "./core/config.js";
 import { hydrate, persist } from "./core/kv.js";
 import { broadcastOnce } from "./services/broadcast.js";
 import { collectOnce } from "./services/collect.js";
-import { sendText } from "./services/telegram.js";
+import { sendText, tg } from "./services/telegram.js";
 import { PushMonitor } from "./services/alert.js";
 import { createRouter } from "./api/router.js";
 
+// Mini App 菜单按钮（算法切换在 Mini App 里操作）
+tg("setChatMenuButton", { menu_button: { type: "web_app", text: "星枢", web_app: { url: config.siteUrl } } })
+  .then(() => console.log("[server] miniapp menu button set")).catch(e => console.warn("[server] menu button:", e.message));
 const state = { lastNotifyAt: null, lastResult: "starting", monitor: new PushMonitor() };
 let running = false;
 
