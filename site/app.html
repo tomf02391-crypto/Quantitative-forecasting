@@ -229,7 +229,7 @@ async function getJSON(url){const c=new AbortController();const t=setTimeout(()=
 const tick=()=>{const bj=new Date(Date.now()+8*3600e3),mins=bj.getUTCHours()*60+bj.getUTCMinutes();
  const van=new Intl.DateTimeFormat('en-US',{timeZone:'America/Vancouver',timeZoneName:'shortOffset'}).format(new Date());
  const mStart=van.includes('GMT-7')?19*60:20*60;
- if(mins>=mStart&&mins<mStart+30){$('countdown').textContent='维护中';const h=document.getElementById('heroCountdown');if(h)h.textContent='维护中';return;}
+ if(mins>=mStart&&mins<mStart+30){$('countdown').textContent='维护中';document.querySelectorAll('#heroCountdown,.cd-time').forEach(e=>e.textContent='维护中');return;}
  if(!nextDrawAt)return;let s=Math.max(0,Math.round((nextDrawAt-Date.now())/1000));
  if(s===0){nextDrawAt+=210000;s=210;}
  const txt=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
@@ -243,18 +243,18 @@ function renderTop(){const st=S.status;if(!st)return;
  $('pushText').textContent=st.alerted?'推送异常':on?'推送正常':'推送已暂停';
  $('pushPill').className='pill '+(st.alerted?'warn':'live');
  $('sideStatus').innerHTML=`<span class="online-dot"></span>${st.alerted?'推送异常，请检查':'系统运行正常'}<br><span style="padding-left:14px">API · 已连接 · 落库 ${st.db?.draws||'—'} 期</span>`;
- const p=S.hits?.periods?.[0];
+ const dl=(S.draws&&S.draws.draws)||[];const p=dl[dl.length-1]||S.hits?.periods?.[0];
  if(p?.time){let t=Date.parse(p.time.replace(' ','T')+'+08:00')+210000;
    while(t<Date.now())t+=210000; nextDrawAt=t; tick();}}
 
 function renderDashboard(){
  const st=S.status,h=S.hits;
- if(h){const last=h.official.find(o=>o.settled),p=h.periods[0];
+ if(h){const drawList=(S.draws&&S.draws.draws)||[];const latestDraw=drawList[drawList.length-1];const p=(latestDraw&&Number(latestDraw.nbr)>Number(h.periods[0]?.nbr||0))?latestDraw:h.periods[0];const last=h.official.find(o=>o.settled&&String(o.nbr)===String(p?.nbr))||h.official.find(o=>o.settled);
   if(last&&p){const oh=Object.values(last.hits||{}).filter(Boolean).length;
-   const ah=Object.values(p.kills||{}).filter(k=>k.hit).length,at=Object.keys(p.kills||{}).length;
+   const pk=(h.periods.find(x=>String(x.nbr)===String(p.nbr))||{}).kills||p.kills||{};const ah=Object.values(pk).filter(k=>k.hit).length,at=Object.keys(pk).length;
    $('lastResult').innerHTML=`<div><div class="cardtitle"><span class="iconbox">◉</span>上期开奖 · 真实结果</div>
    <div class="balls">${p.nums.map((n,i)=>`${i?'<span class="muted">+</span>':''}<span class="ball">${n}</span>`).join('')}<span class="muted">=</span><span class="sum mono">${p.sum}</span><span class="shape">${p.combo}</span></div>
-   <div class="metric-label">第 ${p.nbr} 期 · ${esc(p.time)} · 结果已结算</div></div>
+   <div class="metric-label">第 ${p.nbr} 期 · ${esc(p.time)} · 结果已结算</div></div><div style="text-align:center"><div class="metric-label">下期开奖倒计时</div><div class="hc-time cd-time" style="font-size:30px">--:--</div></div>
    <div class="hit-summary"><div><strong class="${oh>=3?'ok':''}">${oh}/4</strong><small>官方命中</small></div>
    <div><strong class="${ah>=at/2?'ok':'bad'}">${ah}/${at}</strong><small>算法命中</small></div></div>`;}
   const nx=h.official.find(o=>!o.settled);
